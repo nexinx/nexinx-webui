@@ -1,0 +1,229 @@
+import { CopyIcon, LayoutTemplateIcon, PlusIcon } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { DataPagination } from '@/components/common/data-pagination'
+import { EmptyState } from '@/components/common/empty-state'
+import { PageHeader } from '@/components/common/page-header'
+import { RowActions } from '@/components/common/row-actions'
+import { SearchInput } from '@/components/common/search-input'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { templatesApi, useDisplaySizes, useDuplicateTemplate } from '@/features/resources'
+import { useAuth } from '@/hooks/use-auth'
+import { useListState } from '@/hooks/use-list-state'
+import { getErrorMessage } from '@/lib/api'
+import { formatDate } from '@/lib/format'
+import { canManage } from '@/lib/permissions'
+import type { ColorMode, Template } from '@/lib/types'
+
+import { COLOR_MODE_INKS, COLOR_MODE_LABELS, INK } from './ink'
+import { TemplatePreview } from './template-preview'
+
+const PAGE_SIZE = 12
+const FILTERS = ['size', 'color'] as const
+
+function InkDots({ mode }: { mode: ColorMode }) {
+  return (
+    <span className="inline-flex -space-x-1" title={COLOR_MODE_LABELS[mode]}>
+      {COLOR_MODE_INKS[mode].map((c) => (
+        <span key={c} className="size-3 rounded-full border border-border" style={{ background: INK[c] }} />
+      ))}
+    </span>
+  )
+}
+
+export default function TemplatesPage() {
+  const { user } = useAuth()
+  const manage = canManage(user)
+  const navigate = useNavigate()
+  const { page, search, debouncedSearch, filters, setPage, setSearch, setFilter } = useListState(FILTERS)
+  const sizes = useDisplaySizes()
+
+  const { data, isLoading } = templatesApi.useList({
+    page,
+    page_size: PAGE_SIZE,
+    search: debouncedSearch,
+    size: filters.size,
+    color_mode: filters.color,
+  })
+  const del = templatesApi.useDelete()
+  const duplicate = useDuplicateTemplate()
+  const [deleting, setDeleting] = useState<Template | null>(null)
+  const filtered = !!debouncedSearch || filters.size !== 'all' || filters.color !== 'all'
+
+  const onDuplicate = async (tpl: Template) => {
+    try {
+      const copy = await duplicate.mutateAsync(tpl.id)
+      toast.success(`Created "${copy.name}"`, {
+        action: { label: 'Open', onClick: () => navigate(`/templates/${copy.id}`) },
+      })
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!deleting) return
+    try {
+      await del.mutateAsync(deleting.id)
+      toast.success(`Template "${deleting.name}" deleted`)
+      setDeleting(null)
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Templates"
+        description="Label layouts rendered on your ePaper displays."
+        actions={
+          manage && (
+            <Button asChild>
+              <Link to="/templates/new">
+                <PlusIcon /> New template
+              </Link>
+            </Button>
+          )
+        }
+      />
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <SearchInput value={search} onChange={setSearch} placeholder="Search templates…" />
+        <Select value={filters.size} onValueChange={(v) => setFilter('size', v)}>
+          <SelectTrigger className="w-full sm:w-40" aria-label="Filter by display size">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All sizes</SelectItem>
+            {sizes.data?.map((s) => (
+              <SelectItem key={s.size} value={s.size}>
+                {s.size}&quot; ({s.width}×{s.height})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={filters.color} onValueChange={(v) => setFilter('color', v)}>
+          <SelectTrigger className="w-full sm:w-52" aria-label="Filter by colour mode">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All colour modes</SelectItem>
+            {(Object.keys(COLOR_MODE_LABELS) as ColorMode[]).map((m) => (
+              <SelectItem key={m} value={m}>
+                {COLOR_MODE_LABELS[m]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-64 rounded-xl" />
+          ))}
+        </div>
+      ) : !data?.items.length ? (
+        <Card>
+          <EmptyState
+            icon={LayoutTemplateIcon}
+            title={filtered ? 'No matching templates' : 'No templates yet'}
+            description={
+              filtered ? 'Try adjusting your filters.' : 'Design your first label layout for your ePaper displays.'
+            }
+            action={
+              manage &&
+              !filtered && (
+                <Button asChild>
+                  <Link to="/templates/new">
+                    <PlusIcon /> New template
+                  </Link>
+                </Button>
+              )
+            }
+          />
+        </Card>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {data.items.map((tpl) => (
+            <Card key={tpl.id} className="group gap-0 overflow-hidden py-0 transition-shadow hover:shadow-md">
+              <Link
+                to={`/templates/${tpl.id}`}
+                className="flex h-44 items-center justify-center bg-muted/50 p-5 focus-visible:outline-none"
+                aria-label={`Open ${tpl.name}`}
+              >
+                <TemplatePreview
+                  width={tpl.width}
+                  height={tpl.height}
+                  elements={tpl.elements}
+                  className="max-h-full max-w-full drop-shadow-md transition-transform group-hover:scale-[1.02]"
+                />
+              </Link>
+              <CardContent className="flex items-start justify-between gap-2 border-t p-4">
+                <div className="min-w-0 space-y-1.5">
+                  <Link to={`/templates/${tpl.id}`} className="block truncate font-medium hover:underline">
+                    {tpl.name}
+                  </Link>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <Badge variant="secondary">{tpl.size}&quot;</Badge>
+                    <InkDots mode={tpl.color_mode} />
+                    <span>·</span>
+                    <span>
+                      {tpl.rack_count} rack{tpl.rack_count === 1 ? '' : 's'}
+                    </span>
+                    {!tpl.is_active && (
+                      <Badge variant="outline" className="text-muted-foreground">
+                        Inactive
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">Updated {formatDate(tpl.updated_at)}</p>
+                </div>
+                {manage && (
+                  <RowActions
+                    label={tpl.name}
+                    onEdit={() => navigate(`/templates/${tpl.id}`)}
+                    extra={[{ label: 'Duplicate', icon: CopyIcon, onSelect: () => onDuplicate(tpl) }]}
+                    onDelete={() => setDeleting(tpl)}
+                  />
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {data && (
+        <DataPagination
+          page={data.page}
+          pages={data.pages}
+          total={data.total}
+          pageSize={data.page_size}
+          onPageChange={setPage}
+          noun="templates"
+        />
+      )}
+
+      <ConfirmDialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title={`Delete "${deleting?.name}"?`}
+        description={
+          deleting?.rack_count
+            ? `${deleting.rack_count} rack(s) use this as their default template and will be left without one.`
+            : 'This permanently deletes the template. This cannot be undone.'
+        }
+        onConfirm={confirmDelete}
+        loading={del.isPending}
+      />
+    </div>
+  )
+}

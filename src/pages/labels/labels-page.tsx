@@ -1,0 +1,346 @@
+import {
+  EyeIcon,
+  PackageIcon,
+  PlusIcon,
+  RotateCwIcon,
+  ScanLineIcon,
+  SendIcon,
+  TagsIcon,
+  UnlinkIcon,
+} from 'lucide-react'
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
+
+import { LabelStatusBadge } from '@/components/common/badges'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { DataPagination } from '@/components/common/data-pagination'
+import { EmptyState } from '@/components/common/empty-state'
+import { PageHeader } from '@/components/common/page-header'
+import { RowActions } from '@/components/common/row-actions'
+import { SearchInput } from '@/components/common/search-input'
+import { TableSkeleton } from '@/components/common/table-skeleton'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { labelsApi, usePushLabel, useRetryFailed, useStationOptions, useUnbindLabel } from '@/features/resources'
+import { useAuth } from '@/hooks/use-auth'
+import { useListState } from '@/hooks/use-list-state'
+import { getErrorMessage } from '@/lib/api'
+import { formatLocation, formatPrice, timeAgo } from '@/lib/format'
+import { LABEL_SIZES, LABEL_STATUS_LABELS } from '@/lib/labels'
+import { canManage } from '@/lib/permissions'
+import type { Label, LabelStatus } from '@/lib/types'
+
+import { LabelBindDialog } from './label-bind-dialog'
+import { LabelDetailsSheet } from './label-details-sheet'
+import { LabelEditDialog, LabelRegisterDialog } from './label-register-dialog'
+
+const PAGE_SIZE = 20
+const FILTERS = ['status', 'station', 'size', 'bound'] as const
+
+export default function LabelsPage() {
+  const { user } = useAuth()
+  const manage = canManage(user)
+  const { page, search, debouncedSearch, filters, setPage, setSearch, setFilter } = useListState(FILTERS)
+  const [params, setParams] = useSearchParams()
+  const stations = useStationOptions()
+
+  const { data, isLoading, isFetching } = labelsApi.useList({
+    page,
+    page_size: PAGE_SIZE,
+    search: debouncedSearch,
+    status: filters.status,
+    station_id: filters.station,
+    size: filters.size,
+    bound: filters.bound === 'all' ? undefined : filters.bound,
+  })
+  const del = labelsApi.useDelete()
+  const push = usePushLabel()
+  const unbind = useUnbindLabel()
+  const retryFailed = useRetryFailed()
+
+  const [registerOpen, setRegisterOpen] = useState(false)
+  const [binding, setBinding] = useState<Label | null>(null)
+  const [editing, setEditing] = useState<Label | null>(null)
+  const [deleting, setDeleting] = useState<Label | null>(null)
+  const detailsId = params.get('label')
+  const openDetails = (id: string | null) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (id) next.set('label', id)
+        else next.delete('label')
+        return next
+      },
+      { replace: true },
+    )
+
+  const filtered = !!debouncedSearch || FILTERS.some((f) => filters[f] !== 'all')
+
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    try {
+      await fn()
+      toast.success(ok)
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!deleting) return
+    try {
+      await del.mutateAsync(deleting.id)
+      toast.success(`Label ${deleting.tag_id} removed`)
+      setDeleting(null)
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    }
+  }
+
+  const colCount = manage ? 7 : 6
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Labels"
+        description="ePaper displays, what they show and whether they are up to date."
+        actions={
+          manage && (
+            <>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  run(async () => {
+                    const r = await retryFailed.mutateAsync()
+                    if (!r.queued) throw new Error('No failed labels')
+                  }, 'Failed labels queued again')
+                }
+                disabled={retryFailed.isPending}
+              >
+                <RotateCwIcon /> Retry failed
+              </Button>
+              <Button variant="outline" onClick={() => setRegisterOpen(true)}>
+                <PlusIcon /> Register
+              </Button>
+              <Button asChild>
+                <Link to="/scan">
+                  <ScanLineIcon /> Scan & assign
+                </Link>
+              </Button>
+            </>
+          )
+        }
+      />
+
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+        <SearchInput value={search} onChange={setSearch} placeholder="Search tag ID, product, SKU…" />
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Select value={filters.status} onValueChange={(v) => setFilter('status', v)}>
+            <SelectTrigger className="w-full sm:w-36" aria-label="Filter by status">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              {(Object.keys(LABEL_STATUS_LABELS) as LabelStatus[]).map((s) => (
+                <SelectItem key={s} value={s}>
+                  {LABEL_STATUS_LABELS[s]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={filters.bound} onValueChange={(v) => setFilter('bound', v)}>
+            <SelectTrigger className="w-full sm:w-36" aria-label="Filter by assignment">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Assigned or not</SelectItem>
+              <SelectItem value="true">With product</SelectItem>
+              <SelectItem value="false">Without product</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filters.size} onValueChange={(v) => setFilter('size', v)}>
+            <SelectTrigger className="w-full sm:w-28" aria-label="Filter by size">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All sizes</SelectItem>
+              {LABEL_SIZES.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}"
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={filters.station} onValueChange={(v) => setFilter('station', v)}>
+            <SelectTrigger className="w-full sm:w-44" aria-label="Filter by base station">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All stations</SelectItem>
+              {stations.data?.map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <Card className="overflow-hidden py-0">
+        <Table aria-busy={isFetching}>
+          <TableHeader>
+            <TableRow className="bg-muted/40">
+              <TableHead className="pl-4">Label</TableHead>
+              <TableHead>Product</TableHead>
+              <TableHead className="hidden md:table-cell">Location</TableHead>
+              <TableHead className="hidden xl:table-cell">Station</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="hidden lg:table-cell">Updated</TableHead>
+              {manage && <TableHead className="w-12" />}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableSkeleton cols={colCount} />
+            ) : !data?.items.length ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={colCount}>
+                  <EmptyState
+                    icon={TagsIcon}
+                    title={filtered ? 'No matching labels' : 'No labels yet'}
+                    description={
+                      filtered
+                        ? 'Try adjusting your filters.'
+                        : 'Register labels by scanning the barcode on their back, then assign products.'
+                    }
+                    action={
+                      manage &&
+                      !filtered && (
+                        <Button asChild>
+                          <Link to="/scan">
+                            <ScanLineIcon /> Scan & assign
+                          </Link>
+                        </Button>
+                      )
+                    }
+                  />
+                </TableCell>
+              </TableRow>
+            ) : (
+              data.items.map((label) => (
+                <TableRow key={label.id} className="cursor-pointer" onClick={() => openDetails(label.id)}>
+                  <TableCell className="pl-4">
+                    <div className="font-mono font-medium">{label.tag_id}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {label.size}" · {label.color_mode.toUpperCase()}
+                    </div>
+                  </TableCell>
+                  <TableCell className="max-w-56">
+                    {label.product ? (
+                      <>
+                        <div className="truncate">{label.product.name}</div>
+                        <div className="text-xs text-muted-foreground tabular-nums">
+                          {formatPrice(label.product.price, label.product.currency)} · {label.product.sku}
+                        </div>
+                      </>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="hidden text-muted-foreground md:table-cell">{formatLocation(label)}</TableCell>
+                  <TableCell className="hidden text-muted-foreground xl:table-cell">
+                    {label.station?.name ?? 'Auto'}
+                  </TableCell>
+                  <TableCell>
+                    {label.last_error ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span>
+                            <LabelStatusBadge status={label.status} />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs">{label.last_error}</TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <LabelStatusBadge status={label.status} />
+                    )}
+                  </TableCell>
+                  <TableCell className="hidden text-muted-foreground lg:table-cell">
+                    {timeAgo(label.updated_at)}
+                  </TableCell>
+                  {manage && (
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <RowActions
+                        label={label.tag_id}
+                        onEdit={() => setEditing(label)}
+                        onDelete={() => setDeleting(label)}
+                        extra={[
+                          { label: 'Details', icon: EyeIcon, onSelect: () => openDetails(label.id) },
+                          {
+                            label: label.product ? 'Change product' : 'Assign product',
+                            icon: PackageIcon,
+                            onSelect: () => setBinding(label),
+                          },
+                          {
+                            label: 'Send again',
+                            icon: SendIcon,
+                            onSelect: () => run(() => push.mutateAsync(label.id), 'Update queued'),
+                          },
+                          ...(label.product
+                            ? [
+                                {
+                                  label: 'Unassign',
+                                  icon: UnlinkIcon,
+                                  onSelect: () =>
+                                    run(() => unbind.mutateAsync({ id: label.id }), `${label.tag_id} unassigned`),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+
+      {data && (
+        <DataPagination
+          page={data.page}
+          pages={data.pages}
+          total={data.total}
+          pageSize={data.page_size}
+          onPageChange={setPage}
+          noun="labels"
+        />
+      )}
+
+      <LabelRegisterDialog open={registerOpen} onOpenChange={setRegisterOpen} />
+      <LabelBindDialog open={!!binding} onOpenChange={(o) => !o && setBinding(null)} label={binding} />
+      <LabelEditDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} label={editing} />
+      <LabelDetailsSheet
+        labelId={detailsId}
+        onOpenChange={(o) => !o && openDetails(null)}
+        manage={manage}
+        onAssign={setBinding}
+        onEdit={setEditing}
+      />
+      <ConfirmDialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title={`Remove label ${deleting?.tag_id}?`}
+        description="The label is removed from the system. Its update history is kept. To swap a broken label for a new one, use Scan → Replace instead."
+        confirmLabel="Remove"
+        onConfirm={confirmDelete}
+        loading={del.isPending}
+      />
+    </div>
+  )
+}

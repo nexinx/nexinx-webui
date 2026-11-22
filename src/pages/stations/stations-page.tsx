@@ -1,0 +1,241 @@
+import { ActivityIcon, PlusIcon, RadioTowerIcon } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+
+import { OnlineBadge } from '@/components/common/badges'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { DataPagination } from '@/components/common/data-pagination'
+import { EmptyState } from '@/components/common/empty-state'
+import { PageHeader } from '@/components/common/page-header'
+import { RowActions } from '@/components/common/row-actions'
+import { SearchInput } from '@/components/common/search-input'
+import { TableSkeleton } from '@/components/common/table-skeleton'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { stationsApi, useMqttStatus } from '@/features/resources'
+import { useAuth } from '@/hooks/use-auth'
+import { useListState } from '@/hooks/use-list-state'
+import { getErrorMessage } from '@/lib/api'
+import { formatDateTime, timeAgo } from '@/lib/format'
+import { canManage } from '@/lib/permissions'
+import type { Station } from '@/lib/types'
+import { cn } from '@/lib/utils'
+
+import { StationFormDialog } from './station-form-dialog'
+
+const PAGE_SIZE = 20
+
+export default function StationsPage() {
+  const { user } = useAuth()
+  const manage = canManage(user)
+  const { page, search, debouncedSearch, setPage, setSearch } = useListState()
+  const { data, isLoading, isFetching } = stationsApi.useList({ page, page_size: PAGE_SIZE, search: debouncedSearch })
+  const del = stationsApi.useDelete()
+
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Station | null>(null)
+  const [deleting, setDeleting] = useState<Station | null>(null)
+  const [inspecting, setInspecting] = useState<Station | null>(null)
+
+  const confirmDelete = async () => {
+    if (!deleting) return
+    try {
+      await del.mutateAsync(deleting.id)
+      toast.success(`Base station ${deleting.name} deleted`)
+      setDeleting(null)
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    }
+  }
+
+  const colCount = manage ? 6 : 5
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Base stations"
+        description="Access points that receive label images over MQTT and send them to the displays by radio."
+        actions={
+          manage && (
+            <Button
+              onClick={() => {
+                setEditing(null)
+                setFormOpen(true)
+              }}
+            >
+              <PlusIcon /> Add station
+            </Button>
+          )
+        }
+      />
+
+      <MqttStatusCard />
+
+      <SearchInput value={search} onChange={setSearch} placeholder="Search name or station ID…" />
+
+      <Card className="overflow-hidden py-0">
+        <Table aria-busy={isFetching}>
+          <TableHeader>
+            <TableRow className="bg-muted/40">
+              <TableHead className="pl-4">Station</TableHead>
+              <TableHead className="hidden md:table-cell">Area</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="hidden sm:table-cell">Last seen</TableHead>
+              <TableHead className="text-right">Labels</TableHead>
+              {manage && <TableHead className="w-12" />}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableSkeleton cols={colCount} />
+            ) : !data?.items.length ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={colCount}>
+                  <EmptyState
+                    icon={RadioTowerIcon}
+                    title={debouncedSearch ? 'No matching stations' : 'No base stations yet'}
+                    description={
+                      debouncedSearch
+                        ? 'Try a different search.'
+                        : 'Point your eStations at the MQTT broker. They appear here on their first heartbeat, or add one manually.'
+                    }
+                  />
+                </TableCell>
+              </TableRow>
+            ) : (
+              data.items.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell className="pl-4">
+                    <div className="font-medium">{s.name}</div>
+                    <div className="font-mono text-xs text-muted-foreground">{s.code}</div>
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {s.area ? (
+                      <Badge variant="outline">{s.area.name}</Badge>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <OnlineBadge online={s.online} enabled={s.is_enabled} />
+                  </TableCell>
+                  <TableCell className="hidden text-muted-foreground sm:table-cell">
+                    {s.last_seen_at ? timeAgo(s.last_seen_at) : 'Never'}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{s.label_count}</TableCell>
+                  {manage && (
+                    <TableCell>
+                      <RowActions
+                        label={s.name}
+                        onEdit={() => {
+                          setEditing(s)
+                          setFormOpen(true)
+                        }}
+                        onDelete={() => setDeleting(s)}
+                        extra={[{ label: 'Heartbeat details', icon: ActivityIcon, onSelect: () => setInspecting(s) }]}
+                      />
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+
+      {data && (
+        <DataPagination
+          page={data.page}
+          pages={data.pages}
+          total={data.total}
+          pageSize={data.page_size}
+          onPageChange={setPage}
+          noun="stations"
+        />
+      )}
+
+      <StationFormDialog open={formOpen} onOpenChange={setFormOpen} station={editing} />
+      <ConfirmDialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title={`Delete "${deleting?.name}"?`}
+        description={`Labels assigned to it (${deleting?.label_count ?? 0}) switch to automatic station selection. If the station is still online it will be registered again on its next heartbeat.`}
+        onConfirm={confirmDelete}
+        loading={del.isPending}
+      />
+      <Dialog open={!!inspecting} onOpenChange={(o) => !o && setInspecting(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{inspecting?.name}</DialogTitle>
+            <DialogDescription className="font-mono">{inspecting?.code}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <p>
+              Last heartbeat: <strong>{formatDateTime(inspecting?.last_seen_at)}</strong>
+            </p>
+            <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs">
+              {JSON.stringify(inspecting?.last_heartbeat ?? {}, null, 2)}
+            </pre>
+            {inspecting?.last_message && (
+              <p>
+                Last message ({formatDateTime(inspecting.last_message_at)}):{' '}
+                <code className="break-all">{inspecting.last_message}</code>
+              </p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+function MqttStatusCard() {
+  const { data } = useMqttStatus()
+  if (!data) return null
+  const ok = data.worker_running && data.connected
+  return (
+    <Card className={cn(!ok && 'border-amber-500/50')}>
+      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              'mt-1.5 size-2.5 shrink-0 rounded-full',
+              ok ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse',
+            )}
+            aria-hidden
+          />
+          <div className="text-sm">
+            <p className="font-medium">
+              {ok
+                ? 'Connected to MQTT broker'
+                : data.worker_running
+                  ? 'Not connected to MQTT broker'
+                  : 'ESL worker is not running'}
+            </p>
+            <p className="text-muted-foreground">
+              <span className="font-mono">{data.broker}</span> · topics{' '}
+              <span className="font-mono">{data.topic_prefix}/&lt;station&gt;/…</span>
+            </p>
+            {!ok && data.last_error && <p className="text-amber-700 dark:text-amber-400">{data.last_error}</p>}
+          </div>
+        </div>
+        {data.worker_running && (
+          <div className="flex gap-4 text-xs text-muted-foreground">
+            <span>
+              <strong className="text-foreground tabular-nums">{data.stats.published ?? 0}</strong> sent
+            </span>
+            <span>
+              <strong className="text-foreground tabular-nums">{data.stats.results ?? 0}</strong> results
+            </span>
+            <span>
+              <strong className="text-foreground tabular-nums">{data.stats.heartbeats ?? 0}</strong> heartbeats
+            </span>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

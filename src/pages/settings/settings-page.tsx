@@ -1,0 +1,167 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Loader2Icon } from 'lucide-react'
+import { useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+import { z } from 'zod'
+
+import { RoleBadge } from '@/components/common/badges'
+import { Field } from '@/components/common/field'
+import { PageHeader } from '@/components/common/page-header'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { useAuth } from '@/hooks/use-auth'
+import { api, getErrorMessage } from '@/lib/api'
+import { formatDateTime } from '@/lib/format'
+import { ROLE_DESCRIPTIONS } from '@/lib/permissions'
+import type { User } from '@/lib/types'
+import { passwordSchema } from '@/lib/validation'
+import { PasswordInput } from '@/pages/auth/password-input'
+
+const profileSchema = z.object({ full_name: z.string().trim().min(2, 'Enter your full name').max(120) })
+
+const passwordFormSchema = z
+  .object({
+    current_password: z.string().min(1, 'Enter your current password'),
+    new_password: passwordSchema,
+    confirm: z.string(),
+  })
+  .refine((d) => d.new_password === d.confirm, { path: ['confirm'], message: 'Passwords do not match' })
+  .refine((d) => d.new_password !== d.current_password, {
+    path: ['new_password'],
+    message: 'Choose a different password',
+  })
+
+export default function SettingsPage() {
+  const { user } = useAuth()
+  if (!user) return null
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Account settings" description="Manage your profile and security." />
+      <div className="grid max-w-3xl gap-6">
+        <ProfileCard user={user} />
+        <PasswordCard />
+      </div>
+    </div>
+  )
+}
+
+function ProfileCard({ user }: { user: User }) {
+  const { setUser } = useAuth()
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<z.infer<typeof profileSchema>>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: { full_name: user.full_name },
+  })
+
+  const onSubmit = handleSubmit(async (values) => {
+    try {
+      const { data } = await api.patch<User>('/auth/me', values)
+      setUser(data)
+      reset({ full_name: data.full_name })
+      toast.success('Profile updated')
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    }
+  })
+
+  return (
+    <Card>
+      <form onSubmit={onSubmit} noValidate>
+        <CardHeader>
+          <CardTitle>Profile</CardTitle>
+          <CardDescription>Your name is shown in the activity log.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 py-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Full name" htmlFor="full_name" error={errors.full_name?.message}>
+              <Input id="full_name" autoComplete="name" {...register('full_name')} />
+            </Field>
+            <Field label="Email" htmlFor="email" hint="Contact an administrator to change your email.">
+              <Input id="email" value={user.email} disabled readOnly />
+            </Field>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <RoleBadge role={user.role} />
+            <span>{ROLE_DESCRIPTIONS[user.role]}</span>
+            <span className="ml-auto text-xs">Last sign in: {formatDateTime(user.last_login_at)}</span>
+          </div>
+        </CardContent>
+        <CardFooter className="justify-end border-t">
+          <Button type="submit" disabled={isSubmitting || !isDirty}>
+            {isSubmitting && <Loader2Icon className="animate-spin" />}
+            Save profile
+          </Button>
+        </CardFooter>
+      </form>
+    </Card>
+  )
+}
+
+function PasswordCard() {
+  const { clearSession } = useAuth()
+  const navigate = useNavigate()
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<z.infer<typeof passwordFormSchema>>({
+    resolver: zodResolver(passwordFormSchema),
+    defaultValues: { current_password: '', new_password: '', confirm: '' },
+  })
+
+  const onSubmit = handleSubmit(async ({ current_password, new_password }) => {
+    try {
+      await api.post('/auth/change-password', { current_password, new_password })
+      // The API revokes every session, so sign in again with the new password.
+      clearSession()
+      toast.success('Password changed. Please sign in with your new password.')
+      navigate('/login', { replace: true })
+    } catch (err) {
+      const msg = getErrorMessage(err)
+      if (msg.toLowerCase().includes('current')) setError('current_password', { message: msg })
+      else toast.error(msg)
+    }
+  })
+
+  return (
+    <Card>
+      <form onSubmit={onSubmit} noValidate>
+        <CardHeader>
+          <CardTitle>Password</CardTitle>
+          <CardDescription>Changing your password signs you out on all devices.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 py-6">
+          <Field label="Current password" htmlFor="current_password" error={errors.current_password?.message}>
+            <PasswordInput id="current_password" autoComplete="current-password" {...register('current_password')} />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="New password"
+              htmlFor="new_password"
+              error={errors.new_password?.message}
+              hint="8+ characters with a letter and a number."
+            >
+              <PasswordInput id="new_password" autoComplete="new-password" {...register('new_password')} />
+            </Field>
+            <Field label="Confirm new password" htmlFor="confirm" error={errors.confirm?.message}>
+              <PasswordInput id="confirm" autoComplete="new-password" {...register('confirm')} />
+            </Field>
+          </div>
+        </CardContent>
+        <CardFooter className="justify-end border-t">
+          <Button type="submit"  disabled={isSubmitting}>
+            {isSubmitting && <Loader2Icon className="animate-spin" />}
+            Change password
+          </Button>
+        </CardFooter>
+      </form>
+    </Card>
+  )
+}
