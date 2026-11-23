@@ -2,6 +2,7 @@ import { CameraOffIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { t } from '@/i18n'
 
 /**
  * Camera barcode scanner (EAN/UPC, Code 128, QR, ...). Uses the back camera on phones.
@@ -11,7 +12,7 @@ export function CameraScanner({
   open,
   onOpenChange,
   onDetected,
-  title = 'Scan with camera',
+  title = t('Scan with camera'),
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -22,8 +23,8 @@ export function CameraScanner({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>Point the camera at the barcode. It is read automatically.</DialogDescription>
+          <DialogTitle>{t(title)}</DialogTitle>
+          <DialogDescription>{t('Point the camera at the barcode. It is read automatically.')}</DialogDescription>
         </DialogHeader>
         {open && (
           <CameraView
@@ -41,7 +42,7 @@ export function CameraScanner({
 function cameraUnavailableReason(): string | null {
   if (typeof window === 'undefined') return null
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)
-    return 'The camera only works over HTTPS. Use a handheld scanner or type the code.'
+    return t('The camera only works over HTTPS. Use a handheld scanner or type the code.')
   return null
 }
 
@@ -81,10 +82,10 @@ function CameraView({ onDetected }: { onDetected: (code: string) => void }) {
         const name = (err as { name?: string }).name
         setError(
           name === 'NotAllowedError'
-            ? 'Camera permission was denied. Allow camera access in your browser settings.'
+            ? t('Camera permission was denied. Allow camera access in your browser settings.')
             : name === 'NotFoundError'
-              ? 'No camera found on this device.'
-              : 'Could not start the camera.',
+              ? t('No camera found on this device.')
+              : t('Could not start the camera.'),
         )
       } finally {
         setStarting(false)

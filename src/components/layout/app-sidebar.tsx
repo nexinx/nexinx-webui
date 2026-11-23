@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/sidebar'
 import { useAuth } from '@/hooks/use-auth'
 import { isAdmin } from '@/lib/permissions'
+import { t, tk } from '@/i18n'
 
 interface NavItem {
   title: string
@@ -37,14 +38,14 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { title: 'Dashboard', to: '/dashboard', icon: LayoutDashboardIcon },
-  { title: 'Templates', to: '/templates', icon: LayoutTemplateIcon },
-  { title: 'Products', to: '/products', icon: PackageIcon },
-  { title: 'Labels', to: '/labels', icon: TagsIcon, also: ['/scan'] },
-  { title: 'Areas', to: '/areas', icon: MapPinnedIcon },
-  { title: 'Racks', to: '/racks', icon: ServerIcon },
-  { title: 'Base stations', to: '/stations', icon: RadioTowerIcon },
-  { title: 'Users', to: '/users', icon: UsersIcon, adminOnly: true },
+  { title: tk('Dashboard'), to: '/dashboard', icon: LayoutDashboardIcon },
+  { title: tk('Templates'), to: '/templates', icon: LayoutTemplateIcon },
+  { title: tk('Products'), to: '/products', icon: PackageIcon },
+  { title: tk('Labels'), to: '/labels', icon: TagsIcon, also: ['/scan'] },
+  { title: tk('Areas'), to: '/areas', icon: MapPinnedIcon },
+  { title: tk('Racks'), to: '/racks', icon: ServerIcon },
+  { title: tk('Base stations'), to: '/stations', icon: RadioTowerIcon },
+  { title: tk('Users'), to: '/users', icon: UsersIcon, adminOnly: true },
 ]
 
 export function AppSidebar() {
@@ -58,7 +59,7 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link to="/dashboard" aria-label="Nexinx ePaper home">
+              <Link to="/dashboard" aria-label={t('Nexinx ePaper home')}>
                 <Logo />
               </Link>
             </SidebarMenuButton>
@@ -81,12 +82,12 @@ export function AppSidebar() {
                     <SidebarMenuButton
                       asChild
                       isActive={active}
-                      tooltip={item.title}
+                      tooltip={t(item.title)}
                       className="data-active:bg-transparent data-active:font-semibold data-active:text-primary data-active:hover:bg-sidebar-accent data-active:hover:text-primary"
                     >
                       <NavLink to={item.to} onClick={() => setOpenMobile(false)}>
                         <item.icon />
-                        <span>{item.title}</span>
+                        <span>{t(item.title)}</span>
                       </NavLink>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

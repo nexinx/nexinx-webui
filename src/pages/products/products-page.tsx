@@ -27,6 +27,7 @@ import type { Product } from '@/lib/types'
 import { ProductFormDialog } from './product-form-dialog'
 import { ProductImportDialog } from './product-import-dialog'
 import { ProductLabelsDialog } from './product-labels-dialog'
+import { t } from '@/i18n'
 
 const PAGE_SIZE = 20
 const FILTERS = ['category', 'bound'] as const
@@ -99,19 +100,21 @@ export default function ProductsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Products"
-        description="Items and prices shown on labels. Change a price now or schedule it; labels follow automatically."
+        title={t('Products')}
+        description={t(
+          t('Items and prices shown on labels. Change a price now or schedule it; labels follow automatically.'),
+        )}
         actions={
           manage && (
             <>
               <Button variant="outline" onClick={exportCsv}>
-                <DownloadIcon /> Export
+                <DownloadIcon /> {t('Export')}
               </Button>
               <Button variant="outline" onClick={() => setImportOpen(true)}>
-                <UploadIcon /> Import CSV
+                <UploadIcon /> {t('Import CSV')}
               </Button>
               <Button onClick={openCreate}>
-                <PlusIcon /> New product
+                <PlusIcon /> {t('New product')}
               </Button>
             </>
           )
@@ -119,13 +122,13 @@ export default function ProductsPage() {
       />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search name, SKU or barcode…" />
+        <SearchInput value={search} onChange={setSearch} placeholder={t('Search name, SKU or barcode…')} />
         <Select value={filters.category} onValueChange={(v) => setFilter('category', v)}>
-          <SelectTrigger className="w-full sm:w-44" aria-label="Filter by category">
+          <SelectTrigger className="w-full sm:w-44" aria-label={t('Filter by category')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
+            <SelectItem value="all">{t('All categories')}</SelectItem>
             {categories.data?.map((c) => (
               <SelectItem key={c} value={c}>
                 {c}
@@ -134,13 +137,13 @@ export default function ProductsPage() {
           </SelectContent>
         </Select>
         <Select value={filters.bound} onValueChange={(v) => setFilter('bound', v)}>
-          <SelectTrigger className="w-full sm:w-44" aria-label="Filter by labels">
+          <SelectTrigger className="w-full sm:w-44" aria-label={t('Filter by labels')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">With or without labels</SelectItem>
-            <SelectItem value="true">On a label</SelectItem>
-            <SelectItem value="false">Not on any label</SelectItem>
+            <SelectItem value="all">{t('With or without labels')}</SelectItem>
+            <SelectItem value="true">{t('On a label')}</SelectItem>
+            <SelectItem value="false">{t('Not on any label')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -149,11 +152,11 @@ export default function ProductsPage() {
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">Product</TableHead>
-              <TableHead className="hidden md:table-cell">Barcode</TableHead>
-              <TableHead className="text-right">Price</TableHead>
-              <TableHead className="hidden lg:table-cell">Category</TableHead>
-              <TableHead className="text-right">Labels</TableHead>
+              <TableHead className="pl-4">{t('Product')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('Barcode')}</TableHead>
+              <TableHead className="text-right">{t('Price')}</TableHead>
+              <TableHead className="hidden lg:table-cell">{t('Category')}</TableHead>
+              <TableHead className="text-right">{t('Labels')}</TableHead>
               {manage && <TableHead className="w-12" />}
             </TableRow>
           </TableHeader>
@@ -165,19 +168,21 @@ export default function ProductsPage() {
                 <TableCell colSpan={colCount}>
                   <EmptyState
                     icon={PackageIcon}
-                    title={filtered ? 'No matching products' : 'No products yet'}
+                    title={filtered ? t('No matching products') : t('No products yet')}
                     description={
-                      filtered ? 'Try adjusting your filters.' : 'Add products one by one or import them from a CSV.'
+                      filtered
+                        ? t('Try adjusting your filters.')
+                        : t('Add products one by one or import them from a CSV.')
                     }
                     action={
                       manage &&
                       !filtered && (
                         <div className="flex gap-2">
                           <Button variant="outline" onClick={() => setImportOpen(true)}>
-                            <UploadIcon /> Import CSV
+                            <UploadIcon /> {t('Import CSV')}
                           </Button>
                           <Button onClick={openCreate}>
-                            <PlusIcon /> New product
+                            <PlusIcon /> {t('New product')}
                           </Button>
                         </div>
                       )
@@ -232,7 +237,7 @@ export default function ProductsPage() {
                         size="sm"
                         className={p.label_count ? 'tabular-nums' : 'text-muted-foreground tabular-nums'}
                         onClick={() => setLabelsFor(p)}
-                        aria-label={`Labels of ${p.name}: ${p.label_count}`}
+                        aria-label={t('Labels of {name}: {label_count}', { name: p.name, label_count: p.label_count })}
                       >
                         <TagsIcon />
                         {p.label_count}
@@ -258,11 +263,11 @@ export default function ProductsPage() {
                         }}
                         onDelete={() => setDeleting(p)}
                         extra={[
-                          { label: 'Assign / unassign labels', icon: TagsIcon, onSelect: () => setLabelsFor(p) },
+                          { label: t('Assign / unassign labels'), icon: TagsIcon, onSelect: () => setLabelsFor(p) },
                           ...(p.label_count
                             ? [
                                 {
-                                  label: 'Show in label list',
+                                  label: t('Show in label list'),
                                   icon: ListIcon,
                                   onSelect: () => navigate(`/labels?q=${encodeURIComponent(p.sku)}`),
                                 },
@@ -271,7 +276,7 @@ export default function ProductsPage() {
                           ...(p.pending_changes
                             ? [
                                 {
-                                  label: 'Scheduled changes',
+                                  label: t('Scheduled changes'),
                                   icon: CalendarClockIcon,
                                   onSelect: () => navigate('/updates?tab=scheduled'),
                                 },
@@ -309,11 +314,13 @@ export default function ProductsPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete "${deleting?.name}"?`}
+        title={t('Delete "{name}"?', { name: deleting?.name ?? '' })}
         description={
           deleting?.label_count
-            ? `${deleting.label_count} label(s) show this product. They will switch to "Not assigned".`
-            : 'This permanently deletes the product.'
+            ? t('{label_count} label(s) show this product. They will switch to "Not assigned".', {
+                label_count: deleting.label_count,
+              })
+            : t('This permanently deletes the product.')
         }
         onConfirm={confirmDelete}
         loading={del.isPending}

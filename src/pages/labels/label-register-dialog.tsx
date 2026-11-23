@@ -21,6 +21,7 @@ import { getErrorMessage } from '@/lib/api'
 import { LABEL_SIZES } from '@/lib/labels'
 import type { ColorMode, Label } from '@/lib/types'
 import { COLOR_MODE_LABELS } from '@/pages/templates/ink'
+import { t } from '@/i18n'
 
 const AUTO = 'auto'
 
@@ -44,7 +45,7 @@ function LabelSettings({
   const stations = useStationOptions()
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <Field label="Display size" htmlFor={`${idPrefix}-size`}>
+      <Field label={t('Display size')} htmlFor={`${idPrefix}-size`}>
         <Select value={size} onValueChange={setSize}>
           <SelectTrigger id={`${idPrefix}-size`} className="w-full">
             <SelectValue />
@@ -58,7 +59,7 @@ function LabelSettings({
           </SelectContent>
         </Select>
       </Field>
-      <Field label="Colours" htmlFor={`${idPrefix}-color`}>
+      <Field label={t('Colours')} htmlFor={`${idPrefix}-color`}>
         <Select value={colorMode} onValueChange={(v) => setColorMode(v as ColorMode)}>
           <SelectTrigger id={`${idPrefix}-color`} className="w-full">
             <SelectValue />
@@ -66,19 +67,19 @@ function LabelSettings({
           <SelectContent>
             {(Object.keys(COLOR_MODE_LABELS) as ColorMode[]).map((m) => (
               <SelectItem key={m} value={m}>
-                {COLOR_MODE_LABELS[m]}
+                {t(COLOR_MODE_LABELS[m])}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </Field>
-      <Field label="Base station" htmlFor={`${idPrefix}-station`}>
+      <Field label={t('Base station')} htmlFor={`${idPrefix}-station`}>
         <Select value={stationId} onValueChange={setStationId}>
           <SelectTrigger id={`${idPrefix}-station`} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={AUTO}>Automatic</SelectItem>
+            <SelectItem value={AUTO}>{t('Automatic')}</SelectItem>
             {stations.data?.map((s) => (
               <SelectItem key={s.id} value={s.id}>
                 {s.name} ({s.code})
@@ -116,7 +117,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
   const busy = create.isPending || bulk.isPending
 
   const registerOne = async (value = tag) => {
-    if (!value.trim()) return setError('Enter or scan a tag ID')
+    if (!value.trim()) return setError(t('Enter or scan a tag ID'))
     try {
       const label = await create.mutateAsync({ tag_id: value, size, color_mode: colorMode, station_id: station })
       toast.success(`Registered ${label.tag_id}`)
@@ -132,17 +133,17 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
       .split(/[\s,;]+/)
       .map((t) => t.trim())
       .filter(Boolean)
-    if (!tags.length) return setError('Paste at least one tag ID')
-    if (tags.length > 500) return setError('At most 500 tag IDs at a time')
+    if (!tags.length) return setError(t('Paste at least one tag ID'))
+    if (tags.length > 500) return setError(t('At most 500 tag IDs at a time'))
     try {
       const res = await bulk.mutateAsync({ tag_ids: tags, size, color_mode: colorMode, station_id: station })
       const parts = [`${res.created.length} registered`]
-      if (res.skipped.length) parts.push(`${res.skipped.length} already existed`)
+      if (res.skipped.length) parts.push(t('{n} already existed', { n: res.skipped.length }))
       if (res.invalid.length) parts.push(`${res.invalid.length} invalid`)
       toast.success(parts.join(', '))
       if (res.invalid.length) {
         setList(res.invalid.join('\n'))
-        setError(`These are not valid tag IDs: ${res.invalid.slice(0, 5).join(', ')}`)
+        setError(t('These are not valid tag IDs: {items}', { items: res.invalid.slice(0, 5).join(', ') }))
       } else {
         onClose()
       }
@@ -154,15 +155,15 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Register labels</DialogTitle>
+        <DialogTitle>{t('Register labels')}</DialogTitle>
         <DialogDescription>
-          Add ePaper labels by the tag ID printed on their back. Assign products later, or use Scan to do both.
+          {t('Add ePaper labels by the tag ID printed on their back. Assign products later, or use Scan to do both.')}
         </DialogDescription>
       </DialogHeader>
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="one">Scan / type</TabsTrigger>
-          <TabsTrigger value="many">Paste a list</TabsTrigger>
+          <TabsTrigger value="one">{t('Scan / type')}</TabsTrigger>
+          <TabsTrigger value="many">{t('Paste a list')}</TabsTrigger>
         </TabsList>
         <div className="mt-4 grid gap-4">
           <LabelSettings
@@ -176,23 +177,27 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
           />
           <TabsContent value="one" className="mt-0">
             <Field
-              label="Tag ID"
+              label={t('Tag ID')}
               htmlFor="reg-tag"
-              hint="Press Enter (or scan) to register and continue with the next."
+              hint={t('Press Enter (or scan) to register and continue with the next.')}
             >
               <ScanInput
                 id="reg-tag"
                 value={tag}
                 onChange={setTag}
                 onScan={(v) => void registerOne(v)}
-                placeholder="e.g. 4F00000F2EDE"
+                placeholder={t('e.g. 4F00000F2EDE')}
                 autoFocus
                 disabled={busy}
               />
             </Field>
           </TabsContent>
           <TabsContent value="many" className="mt-0">
-            <Field label="Tag IDs" htmlFor="reg-list" hint="One per line, or separated by commas or spaces. Up to 500.">
+            <Field
+              label={t('Tag IDs')}
+              htmlFor="reg-list"
+              hint={t('One per line, or separated by commas or spaces. Up to 500.')}
+            >
               <Textarea
                 id="reg-list"
                 rows={7}
@@ -261,7 +266,7 @@ function EditForm({ label, onClose }: { label: Label | null; onClose: () => void
           notes: notes.trim() || null,
         },
       })
-      toast.success('Label updated')
+      toast.success(t('Label updated'))
       onClose()
     } catch (err) {
       setError(getErrorMessage(err))
@@ -271,7 +276,7 @@ function EditForm({ label, onClose }: { label: Label | null; onClose: () => void
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Edit label</DialogTitle>
+        <DialogTitle>{t('Edit label')}</DialogTitle>
         <DialogDescription className="font-mono">{label?.tag_id}</DialogDescription>
       </DialogHeader>
       <div className="grid gap-4">
@@ -284,7 +289,7 @@ function EditForm({ label, onClose }: { label: Label | null; onClose: () => void
           stationId={stationId}
           setStationId={setStationId}
         />
-        <Field label="Notes" htmlFor="edit-notes" hint="Optional">
+        <Field label={t('Notes')} htmlFor="edit-notes" hint={t('Optional')}>
           <Textarea id="edit-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
         {error && (
@@ -299,7 +304,7 @@ function EditForm({ label, onClose }: { label: Label | null; onClose: () => void
         </Button>
         <Button onClick={save} disabled={update.isPending}>
           {update.isPending && <Loader2Icon className="animate-spin" />}
-          Save changes
+          {t('Save changes')}
         </Button>
       </DialogFooter>
     </>

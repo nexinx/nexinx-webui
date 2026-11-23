@@ -26,22 +26,23 @@ import { formatDateTime } from '@/lib/format'
 import type { Product } from '@/lib/types'
 import { defaultSchedule, scheduleToIso } from '@/lib/schedule'
 import { optionalText } from '@/lib/validation'
+import { t, tk } from '@/i18n'
 
 const money = z
   .string()
   .trim()
   .transform((v) => v.replace(',', '.'))
-  .refine((v) => v === '' || /^\d{1,10}(\.\d{1,2})?$/.test(v), 'Use a number like 2.49')
+  .refine((v) => v === '' || /^\d{1,10}(\.\d{1,2})?$/.test(v), tk('Use a number like 2.49'))
 
 const schema = z.object({
-  sku: z.string().trim().min(1, 'SKU is required').max(64),
-  name: z.string().trim().min(1, 'Name is required').max(200),
-  price: money.refine((v) => v !== '', 'Price is required'),
+  sku: z.string().trim().min(1, tk('SKU is required')).max(64),
+  name: z.string().trim().min(1, tk('Name is required')).max(200),
+  price: money.refine((v) => v !== '', tk('Price is required')),
   old_price: money.transform((v) => (v === '' ? null : v)),
   currency: z
     .string()
     .trim()
-    .regex(/^[A-Za-z]{3}$/, '3-letter code, e.g. EUR')
+    .regex(/^[A-Za-z]{3}$/, tk('3-letter code, e.g. EUR'))
     .transform((v) => v.toUpperCase()),
   barcode: optionalText(64),
   unit: optionalText(40),
@@ -57,7 +58,7 @@ const schema = z.object({
         key: z
           .string()
           .trim()
-          .regex(/^[a-z][a-z0-9_]{0,39}$/, 'lower_snake_case'),
+          .regex(/^[a-z][a-z0-9_]{0,39}$/, tk('lower_snake_case')),
         value: z.string().max(200),
       }),
     )
@@ -127,17 +128,19 @@ export function ProductFormDialog({
     try {
       if (product && applyAt) {
         await update.mutateAsync({ id: product.id, data: { ...payload, apply_at: applyAt } })
-        toast.success(`Change scheduled for ${formatDateTime(applyAt)}`, {
-          description: 'Labels keep showing the current values until then.',
+        toast.success(t('Change scheduled for {applyAt}', { applyAt: formatDateTime(applyAt) }), {
+          description: t('Labels keep showing the current values until then.'),
         })
       } else if (product) {
         await update.mutateAsync({ id: product.id, data: { ...payload, push } })
         toast.success(
-          push && product.label_count ? `Product saved; ${product.label_count} label(s) updating` : 'Product saved',
+          push && product.label_count
+            ? t('Product saved; {label_count} label(s) updating', { label_count: product.label_count })
+            : t('Product saved'),
         )
       } else {
         await create.mutateAsync(payload)
-        toast.success('Product created')
+        toast.success(t('Product created'))
       }
       onOpenChange(false)
     } catch (err) {
@@ -151,44 +154,44 @@ export function ProductFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{editing ? 'Edit product' : 'New product'}</DialogTitle>
+          <DialogTitle>{editing ? t('Edit product') : t('New product')}</DialogTitle>
           <DialogDescription>
             {editing
               ? "Changes to what labels show (name, price, promo…) update this product's labels."
-              : 'Assign the product to labels afterwards from the product list or with Scan.'}
+              : t('Assign the product to labels afterwards from the product list or with Scan.')}
           </DialogDescription>
         </DialogHeader>
         <form id="product-form" onSubmit={onSubmit} className="grid gap-4" noValidate>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Name" htmlFor="p-name" error={errors.name?.message} className="sm:col-span-2">
+            <Field label={t('Name')} htmlFor="p-name" error={errors.name?.message} className="sm:col-span-2">
               <Input id="p-name" aria-invalid={!!errors.name} {...register('name')} />
             </Field>
-            <Field label="SKU" htmlFor="p-sku" error={errors.sku?.message}>
+            <Field label={t('SKU')} htmlFor="p-sku" error={errors.sku?.message}>
               <Input id="p-sku" className="font-mono" aria-invalid={!!errors.sku} {...register('sku')} />
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-4">
-            <Field label="Price" htmlFor="p-price" error={errors.price?.message}>
+            <Field label={t('Price')} htmlFor="p-price" error={errors.price?.message}>
               <Input id="p-price" inputMode="decimal" aria-invalid={!!errors.price} {...register('price')} />
             </Field>
-            <Field label="Regular price" htmlFor="p-old" error={errors.old_price?.message}>
+            <Field label={t('Regular price')} htmlFor="p-old" error={errors.old_price?.message}>
               <Input id="p-old" inputMode="decimal" {...register('old_price')} />
             </Field>
-            <Field label="Currency" htmlFor="p-cur" error={errors.currency?.message}>
+            <Field label={t('Currency')} htmlFor="p-cur" error={errors.currency?.message}>
               <Input id="p-cur" className="uppercase" maxLength={3} {...register('currency')} />
             </Field>
-            <Field label="Barcode (EAN/UPC)" htmlFor="p-barcode" error={errors.barcode?.message}>
+            <Field label={t('Barcode (EAN/UPC)')} htmlFor="p-barcode" error={errors.barcode?.message}>
               <Input id="p-barcode" className="font-mono" inputMode="numeric" {...register('barcode')} />
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-4">
-            <Field label="Unit" htmlFor="p-unit">
+            <Field label={t('Unit')} htmlFor="p-unit">
               <Input id="p-unit" {...register('unit')} />
             </Field>
-            <Field label="Unit price" htmlFor="p-unitprice">
+            <Field label={t('Unit price')} htmlFor="p-unitprice">
               <Input id="p-unitprice" {...register('unit_price')} />
             </Field>
-            <Field label="Category" htmlFor="p-cat">
+            <Field label={t('Category')} htmlFor="p-cat">
               <Input id="p-cat" list="product-categories" {...register('category')} />
               <datalist id="product-categories">
                 {categories.data?.map((c) => (
@@ -196,25 +199,25 @@ export function ProductFormDialog({
                 ))}
               </datalist>
             </Field>
-            <Field label="Origin" htmlFor="p-origin">
+            <Field label={t('Origin')} htmlFor="p-origin">
               <Input id="p-origin" {...register('origin')} />
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Promo text" htmlFor="p-promo">
+            <Field label={t('Promo text')} htmlFor="p-promo">
               <Input id="p-promo" {...register('promo')} />
             </Field>
-            <Field label="Link (for QR codes)" htmlFor="p-url" className="sm:col-span-2">
+            <Field label={t('Link (for QR codes)')} htmlFor="p-url" className="sm:col-span-2">
               <Input id="p-url" type="url" placeholder="https://" {...register('url')} />
             </Field>
           </div>
-          <Field label="Description" htmlFor="p-desc" hint="Optional">
+          <Field label={t('Description')} htmlFor="p-desc" hint={t('Optional')}>
             <Textarea id="p-desc" rows={2} {...register('description')} />
           </Field>
 
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Custom fields</span>
+              <span className="text-sm font-medium">{t('Custom fields')}</span>
               <Button
                 type="button"
                 variant="ghost"
@@ -222,7 +225,7 @@ export function ProductFormDialog({
                 onClick={() => extra.append({ key: '', value: '' })}
                 disabled={extra.fields.length >= 30}
               >
-                <PlusIcon /> Add field
+                <PlusIcon /> {t('Add field')}
               </Button>
             </div>
 
@@ -232,7 +235,7 @@ export function ProductFormDialog({
                   <Input
                     placeholder="key"
                     className="font-mono"
-                    aria-label="Field key"
+                    aria-label={t('Field key')}
                     aria-invalid={!!errors.extra?.[i]?.key}
                     {...register(`extra.${i}.key`)}
                   />
@@ -240,13 +243,13 @@ export function ProductFormDialog({
                     <p className="mt-1 text-xs text-destructive">{errors.extra[i]?.key?.message}</p>
                   )}
                 </div>
-                <Input placeholder="value" aria-label="Field value" {...register(`extra.${i}.value`)} />
+                <Input placeholder="value" aria-label={t('Field value')} {...register(`extra.${i}.value`)} />
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   onClick={() => extra.remove(i)}
-                  aria-label="Remove field"
+                  aria-label={t('Remove field')}
                 >
                   <XIcon />
                 </Button>
@@ -257,10 +260,12 @@ export function ProductFormDialog({
           {editing && (
             <div className="grid gap-3 rounded-lg border p-4">
               <div className="space-y-1">
-                <p className="text-sm font-medium">When should the changes go live?</p>
+                <p className="text-sm font-medium">{t('When should the changes go live?')}</p>
                 <p className="text-xs text-muted-foreground">
-                  Choose “Later” for e.g. a new price from tomorrow morning. Until then the product and its{' '}
-                  {product.label_count} label(s) keep the current values.
+                  {t(
+                    'Choose “Schedule” for e.g. a new price from tomorrow morning. Until then the product and its {n} label(s) keep the current values.',
+                    { n: product.label_count },
+                  )}
                 </p>
               </div>
               <Controller
@@ -271,8 +276,8 @@ export function ProductFormDialog({
                     id="p-when"
                     value={field.value}
                     onChange={field.onChange}
-                    nowLabel="Now"
-                    laterLabel="Schedule"
+                    nowLabel={t('Now')}
+                    laterLabel={t('Schedule')}
                     error={errors.when?.message}
                   />
                 )}
@@ -286,7 +291,7 @@ export function ProductFormDialog({
                       <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
                     )}
                   />
-                  Update the {product.label_count} label(s) showing this product
+                  {t('Update the {n} label(s) showing this product', { n: product.label_count })}
                 </label>
               )}
               {product.pending_changes > 0 && product.next_change_at && (
@@ -296,7 +301,7 @@ export function ProductFormDialog({
                     {product.pending_changes} change(s) already scheduled, next on{' '}
                     {formatDateTime(product.next_change_at)}.{' '}
                     <Link to="/updates?tab=scheduled" className="underline underline-offset-4">
-                      View scheduled
+                      {t('View scheduled')}
                     </Link>
                   </span>
                 </p>
@@ -310,7 +315,7 @@ export function ProductFormDialog({
           </Button>
           <Button type="submit" form="product-form" disabled={isSubmitting}>
             {isSubmitting && <Loader2Icon className="animate-spin" />}
-            {!editing ? 'Create product' : whenMode === 'later' ? 'Schedule change' : 'Save changes'}
+            {!editing ? t('Create product') : whenMode === 'later' ? t('Schedule change') : t('Save changes')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -2,6 +2,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { formatNumber } from '@/lib/format'
+import { t } from '@/i18n'
 
 export function DataPagination({
   page,
@@ -24,18 +25,19 @@ export function DataPagination({
   return (
     <div className="flex items-center justify-between gap-4 px-1 text-sm text-muted-foreground">
       <span>
-        Showing <span className="font-medium text-foreground">{from}</span>–
-        <span className="font-medium text-foreground">{to}</span> of{' '}
-        <span className="font-medium text-foreground">{formatNumber(total)}</span> {noun}
+        {t('Showing {from}–{to} of {total} {noun}', {
+          from: formatNumber(from),
+          to: formatNumber(to),
+          total: formatNumber(total),
+          noun: t(noun),
+        })}
       </span>
       <div className="flex items-center gap-2">
-        <span className="hidden sm:inline">
-          Page {page} of {pages}
-        </span>
+        <span className="hidden sm:inline">{t('Page {page} of {pages}', { page, pages })}</span>
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label="Previous page"
+          aria-label={t('Previous page')}
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
@@ -44,7 +46,7 @@ export function DataPagination({
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label="Next page"
+          aria-label={t('Next page')}
           disabled={page >= pages}
           onClick={() => onPageChange(page + 1)}
         >

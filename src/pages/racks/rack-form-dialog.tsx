@@ -24,16 +24,21 @@ import { formatNumber } from '@/lib/format'
 import { STATUS_LABELS } from '@/lib/labels'
 import type { Rack, RackStatus } from '@/lib/types'
 import { codeSchema, optionalText } from '@/lib/validation'
+import { t, tk } from '@/i18n'
 
 const NONE = 'none'
 
 const schema = z.object({
-  name: z.string().trim().min(1, 'Name is required').max(120),
+  name: z.string().trim().min(1, tk('Name is required')).max(120),
   code: codeSchema,
-  area_id: z.string().min(1, 'Select an area'),
+  area_id: z.string().min(1, tk('Select an area')),
   default_template_id: z.string(),
-  levels: z.coerce.number<string | number>().int('Whole number').min(1, 'Min 1').max(50, 'Max 50'),
-  slots_per_level: z.coerce.number<string | number>().int('Whole number').min(1, 'Min 1').max(200, 'Max 200'),
+  levels: z.coerce.number<string | number>().int(tk('Whole number')).min(1, tk('Min 1')).max(50, tk('Max 50')),
+  slots_per_level: z.coerce
+    .number<string | number>()
+    .int(tk('Whole number'))
+    .min(1, tk('Min 1'))
+    .max(200, tk('Max 200')),
   status: z.enum(['active', 'maintenance', 'offline']),
   description: optionalText(2000),
 })
@@ -92,10 +97,10 @@ export function RackFormDialog({
     try {
       if (rack) {
         await update.mutateAsync({ id: rack.id, data: payload })
-        toast.success('Rack updated')
+        toast.success(t('Rack updated'))
       } else {
         await create.mutateAsync(payload)
-        toast.success('Rack created')
+        toast.success(t('Rack created'))
       }
       onOpenChange(false)
     } catch (err) {
@@ -109,18 +114,23 @@ export function RackFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{editing ? 'Edit rack' : 'New rack'}</DialogTitle>
-          <DialogDescription>A rack is a shelf unit; each slot holds one ePaper label.</DialogDescription>
+          <DialogTitle>{editing ? t('Edit rack') : t('New rack')}</DialogTitle>
+          <DialogDescription>{t('A rack is a shelf unit; each slot holds one ePaper label.')}</DialogDescription>
         </DialogHeader>
         <form id="rack-form" onSubmit={onSubmit} className="grid gap-4" noValidate>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Name" htmlFor="rack-name" error={errors.name?.message} className="sm:col-span-2">
-              <Input id="rack-name" placeholder="Dairy rack 1" aria-invalid={!!errors.name} {...register('name')} />
+            <Field label={t('Name')} htmlFor="rack-name" error={errors.name?.message} className="sm:col-span-2">
+              <Input
+                id="rack-name"
+                placeholder={t('Dairy rack 1')}
+                aria-invalid={!!errors.name}
+                {...register('name')}
+              />
             </Field>
-            <Field label="Code" htmlFor="rack-code" error={errors.code?.message}>
+            <Field label={t('Code')} htmlFor="rack-code" error={errors.code?.message}>
               <Input
                 id="rack-code"
-                placeholder="DRY-01"
+                placeholder={t('DRY-01')}
                 className="uppercase"
                 aria-invalid={!!errors.code}
                 {...register('code')}
@@ -129,14 +139,14 @@ export function RackFormDialog({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Area" htmlFor="rack-area" error={errors.area_id?.message}>
+            <Field label={t('Area')} htmlFor="rack-area" error={errors.area_id?.message}>
               <Controller
                 control={control}
                 name="area_id"
                 render={({ field }) => (
                   <Select value={field.value || undefined} onValueChange={field.onChange}>
                     <SelectTrigger id="rack-area" className="w-full" aria-invalid={!!errors.area_id}>
-                      <SelectValue placeholder={areas.isLoading ? 'Loading…' : 'Select an area'} />
+                      <SelectValue placeholder={areas.isLoading ? t('Loading…') : t('Select an area')} />
                     </SelectTrigger>
                     <SelectContent>
                       {areas.data?.map((a) => (
@@ -145,14 +155,14 @@ export function RackFormDialog({
                         </SelectItem>
                       ))}
                       {areas.data?.length === 0 && (
-                        <div className="px-2 py-1.5 text-sm text-muted-foreground">Create an area first</div>
+                        <div className="px-2 py-1.5 text-sm text-muted-foreground">{t('Create an area first')}</div>
                       )}
                     </SelectContent>
                   </Select>
                 )}
               />
             </Field>
-            <Field label="Default template" htmlFor="rack-template">
+            <Field label={t('Default template')} htmlFor="rack-template">
               <Controller
                 control={control}
                 name="default_template_id"
@@ -162,7 +172,7 @@ export function RackFormDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={NONE}>No default template</SelectItem>
+                      <SelectItem value={NONE}>{t('No default template')}</SelectItem>
                       {templates.data?.map((t) => (
                         <SelectItem key={t.id} value={t.id}>
                           {t.name}
@@ -176,10 +186,10 @@ export function RackFormDialog({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Levels" htmlFor="rack-levels" error={errors.levels?.message}>
+            <Field label={t('Levels')} htmlFor="rack-levels" error={errors.levels?.message}>
               <Input id="rack-levels" type="number" min={1} max={50} inputMode="numeric" {...register('levels')} />
             </Field>
-            <Field label="Slots per level" htmlFor="rack-slots" error={errors.slots_per_level?.message}>
+            <Field label={t('Slots per level')} htmlFor="rack-slots" error={errors.slots_per_level?.message}>
               <Input
                 id="rack-slots"
                 type="number"
@@ -189,7 +199,7 @@ export function RackFormDialog({
                 {...register('slots_per_level')}
               />
             </Field>
-            <Field label="Status" htmlFor="rack-status">
+            <Field label={t('Status')} htmlFor="rack-status">
               <Controller
                 control={control}
                 name="status"
@@ -201,7 +211,7 @@ export function RackFormDialog({
                     <SelectContent>
                       {(Object.keys(STATUS_LABELS) as RackStatus[]).map((s) => (
                         <SelectItem key={s} value={s}>
-                          {STATUS_LABELS[s]}
+                          {t(STATUS_LABELS[s])}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -214,7 +224,12 @@ export function RackFormDialog({
             Capacity: <span className="font-medium text-foreground">{formatNumber(capacity)}</span> label slots
           </p>
 
-          <Field label="Description" htmlFor="rack-description" error={errors.description?.message} hint="Optional">
+          <Field
+            label={t('Description')}
+            htmlFor="rack-description"
+            error={errors.description?.message}
+            hint={t('Optional')}
+          >
             <Textarea id="rack-description" rows={2} {...register('description')} />
           </Field>
         </form>
@@ -224,7 +239,7 @@ export function RackFormDialog({
           </Button>
           <Button type="submit" form="rack-form" disabled={isSubmitting}>
             {isSubmitting && <Loader2Icon className="animate-spin" />}
-            {editing ? 'Save changes' : 'Create rack'}
+            {editing ? t('Save changes') : t('Create rack')}
           </Button>
         </DialogFooter>
       </DialogContent>

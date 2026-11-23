@@ -15,6 +15,7 @@ import { LABEL_SIZES } from '@/lib/labels'
 import { loadPref, savePref } from '@/lib/storage'
 import type { ColorMode, Label, Product } from '@/lib/types'
 import { COLOR_MODE_LABELS } from '@/pages/templates/ink'
+import { t } from '@/i18n'
 
 interface NewLabelDefaults {
   size: string
@@ -67,7 +68,9 @@ function ProductLabels({ product }: { product: Product }) {
         size: defaults.size,
         color_mode: defaults.colorMode,
       })
-      toast.success(res.created ? `New label ${res.label.tag_id} registered and assigned` : res.message)
+      toast.success(
+        res.created ? t('New label {tag_id} registered and assigned', { tag_id: res.label.tag_id }) : res.message,
+      )
       setTag('')
     } catch (err) {
       setError(getErrorMessage(err))
@@ -88,7 +91,9 @@ function ProductLabels({ product }: { product: Product }) {
     setUnassigning(label.id)
     try {
       await unbind.mutateAsync({ id: label.id })
-      toast.success(`Label ${label.tag_id} unassigned`, { description: 'It will show “Not assigned”.' })
+      toast.success(t('Label {tag_id} unassigned', { tag_id: label.tag_id }), {
+        description: t('It will show “Not assigned”.'),
+      })
     } catch (err) {
       toast.error(getErrorMessage(err))
     } finally {
@@ -102,7 +107,7 @@ function ProductLabels({ product }: { product: Product }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Labels for {product.name}</DialogTitle>
+        <DialogTitle>{t('Labels for {name}', { name: product.name })}</DialogTitle>
         <DialogDescription>
           <span className="font-mono">{product.sku}</span> · {formatPrice(product.price, product.currency)}
         </DialogDescription>
@@ -110,27 +115,27 @@ function ProductLabels({ product }: { product: Product }) {
 
       <section className="grid gap-4 rounded-lg border p-4">
         <div className="space-y-1">
-          <h3 className="text-sm font-medium">Assign a label</h3>
+          <h3 className="text-sm font-medium">{t('Assign a label')}</h3>
           <p className="text-xs text-muted-foreground">
             Scan the barcode on the back of the label (or type its tag ID). New labels are registered automatically; a
             label showing another product is moved here.
           </p>
         </div>
-        <Field label="Label tag ID" htmlFor="pl-tag" error={error ?? undefined}>
+        <Field label={t('Label tag ID')} htmlFor="pl-tag" error={error ?? undefined}>
           <ScanInput
             id="pl-tag"
             value={tag}
             onChange={setTag}
             onScan={(v) => void assignTag(v)}
-            placeholder="Scan or type tag ID, then Enter"
+            placeholder={t('Scan or type tag ID, then Enter')}
             disabled={busy}
             autoFocus
-            cameraTitle="Scan label"
+            cameraTitle={t('Scan label')}
             aria-invalid={!!error}
           />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Size (if the label is new)" htmlFor="pl-size">
+          <Field label={t('Size (if the label is new)')} htmlFor="pl-size">
             <Select value={defaults.size} onValueChange={(v) => setDefaults({ size: v })}>
               <SelectTrigger id="pl-size" className="w-full">
                 <SelectValue />
@@ -144,7 +149,7 @@ function ProductLabels({ product }: { product: Product }) {
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Colours (if the label is new)" htmlFor="pl-color">
+          <Field label={t('Colours (if the label is new)')} htmlFor="pl-color">
             <Select value={defaults.colorMode} onValueChange={(v) => setDefaults({ colorMode: v as ColorMode })}>
               <SelectTrigger id="pl-color" className="w-full">
                 <SelectValue />
@@ -152,7 +157,7 @@ function ProductLabels({ product }: { product: Product }) {
               <SelectContent>
                 {(Object.keys(COLOR_MODE_LABELS) as ColorMode[]).map((c) => (
                   <SelectItem key={c} value={c}>
-                    {COLOR_MODE_LABELS[c]}
+                    {t(COLOR_MODE_LABELS[c])}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -165,22 +170,22 @@ function ProductLabels({ product }: { product: Product }) {
           <span className="h-px flex-1 bg-border" />
         </div>
         <Field
-          label="Pick a free label"
+          label={t('Pick a free label')}
           htmlFor="pl-free"
           hint={
-            free.data && !free.data.items.length ? 'No free labels. Register labels on the Labels page.' : undefined
+            free.data && !free.data.items.length ? t('No free labels. Register labels on the Labels page.') : undefined
           }
         >
           <Select value="" onValueChange={(id) => void assignFree(id)} disabled={busy || !free.data?.items.length}>
             <SelectTrigger id="pl-free" className="w-full">
-              <SelectValue placeholder={`Choose one of ${free.data?.total ?? 0} free label(s)`} />
+              <SelectValue placeholder={t('Choose one of {total} free label(s)', { total: free.data?.total ?? 0 })} />
             </SelectTrigger>
             <SelectContent>
               {free.data?.items.map((l) => (
                 <SelectItem key={l.id} value={l.id}>
                   <span className="font-mono">{l.tag_id}</span>
                   <span className="text-muted-foreground">
-                    {l.size}" · {COLOR_MODE_LABELS[l.color_mode]}
+                    {l.size}" · {t(COLOR_MODE_LABELS[l.color_mode])}
                     {l.rack && ` · ${formatLocation(l)}`}
                   </span>
                 </SelectItem>
@@ -201,7 +206,7 @@ function ProductLabels({ product }: { product: Product }) {
         ) : !labels.length ? (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
             <TagIcon className="size-5" />
-            No label shows this product yet.
+            {t('No label shows this product yet.')}
           </div>
         ) : (
           <ul className="divide-y rounded-lg border">
@@ -210,7 +215,7 @@ function ProductLabels({ product }: { product: Product }) {
                 <div className="min-w-0 flex-1">
                   <div className="font-mono text-sm font-medium">{l.tag_id}</div>
                   <div className="truncate text-xs text-muted-foreground">
-                    {l.size}" · {COLOR_MODE_LABELS[l.color_mode]}
+                    {l.size}" · {t(COLOR_MODE_LABELS[l.color_mode])}
                     {l.rack && ` · ${formatLocation(l)}`}
                     {l.station && ` · ${l.station.name}`}
                   </div>
@@ -221,7 +226,7 @@ function ProductLabels({ product }: { product: Product }) {
                   size="sm"
                   onClick={() => void doUnassign(l)}
                   disabled={unassigning === l.id}
-                  aria-label={`Unassign ${l.tag_id}`}
+                  aria-label={t('Unassign {tag}', { tag: l.tag_id })}
                 >
                   {unassigning === l.id ? <Loader2Icon className="animate-spin" /> : <UnlinkIcon />}
                   Unassign

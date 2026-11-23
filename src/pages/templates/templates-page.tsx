@@ -24,13 +24,14 @@ import type { ColorMode, Template } from '@/lib/types'
 
 import { COLOR_MODE_INKS, COLOR_MODE_LABELS, INK } from './ink'
 import { TemplatePreview } from './template-preview'
+import { t } from '@/i18n'
 
 const PAGE_SIZE = 12
 const FILTERS = ['size', 'color'] as const
 
 function InkDots({ mode }: { mode: ColorMode }) {
   return (
-    <span className="inline-flex -space-x-1" title={COLOR_MODE_LABELS[mode]}>
+    <span className="inline-flex -space-x-1" title={t(COLOR_MODE_LABELS[mode])}>
       {COLOR_MODE_INKS[mode].map((c) => (
         <span key={c} className="size-3 rounded-full border border-border" style={{ background: INK[c] }} />
       ))}
@@ -61,7 +62,7 @@ export default function TemplatesPage() {
     try {
       const copy = await duplicate.mutateAsync(tpl.id)
       toast.success(`Created "${copy.name}"`, {
-        action: { label: 'Open', onClick: () => navigate(`/templates/${copy.id}`) },
+        action: { label: t('Open'), onClick: () => navigate(`/templates/${copy.id}`) },
       })
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -82,13 +83,13 @@ export default function TemplatesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Templates"
-        description="Label layouts rendered on your ePaper displays."
+        title={t('Templates')}
+        description={t('Label layouts rendered on your ePaper displays.')}
         actions={
           manage && (
             <Button asChild>
               <Link to="/templates/new">
-                <PlusIcon /> New template
+                <PlusIcon /> {t('New template')}
               </Link>
             </Button>
           )
@@ -96,13 +97,13 @@ export default function TemplatesPage() {
       />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search templates…" />
+        <SearchInput value={search} onChange={setSearch} placeholder={t('Search templates…')} />
         <Select value={filters.size} onValueChange={(v) => setFilter('size', v)}>
-          <SelectTrigger className="w-full sm:w-40" aria-label="Filter by display size">
+          <SelectTrigger className="w-full sm:w-40" aria-label={t('Filter by display size')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All sizes</SelectItem>
+            <SelectItem value="all">{t('All sizes')}</SelectItem>
             {sizes.data?.map((s) => (
               <SelectItem key={s.size} value={s.size}>
                 {s.size}&quot; ({s.width}×{s.height})
@@ -111,14 +112,14 @@ export default function TemplatesPage() {
           </SelectContent>
         </Select>
         <Select value={filters.color} onValueChange={(v) => setFilter('color', v)}>
-          <SelectTrigger className="w-full sm:w-52" aria-label="Filter by colour mode">
+          <SelectTrigger className="w-full sm:w-52" aria-label={t('Filter by colour mode')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All colour modes</SelectItem>
+            <SelectItem value="all">{t('All colour modes')}</SelectItem>
             {(Object.keys(COLOR_MODE_LABELS) as ColorMode[]).map((m) => (
               <SelectItem key={m} value={m}>
-                {COLOR_MODE_LABELS[m]}
+                {t(COLOR_MODE_LABELS[m])}
               </SelectItem>
             ))}
           </SelectContent>
@@ -135,16 +136,18 @@ export default function TemplatesPage() {
         <Card>
           <EmptyState
             icon={LayoutTemplateIcon}
-            title={filtered ? 'No matching templates' : 'No templates yet'}
+            title={filtered ? t('No matching templates') : t('No templates yet')}
             description={
-              filtered ? 'Try adjusting your filters.' : 'Design your first label layout for your ePaper displays.'
+              filtered
+                ? t('Try adjusting your filters.')
+                : t('Design your first label layout for your ePaper displays.')
             }
             action={
               manage &&
               !filtered && (
                 <Button asChild>
                   <Link to="/templates/new">
-                    <PlusIcon /> New template
+                    <PlusIcon /> {t('New template')}
                   </Link>
                 </Button>
               )
@@ -158,7 +161,7 @@ export default function TemplatesPage() {
               <Link
                 to={`/templates/${tpl.id}`}
                 className="flex h-44 items-center justify-center bg-muted/50 p-5 focus-visible:outline-none"
-                aria-label={`Open ${tpl.name}`}
+                aria-label={t('Open {name}', { name: tpl.name })}
               >
                 <TemplatePreview
                   width={tpl.width}
@@ -185,13 +188,15 @@ export default function TemplatesPage() {
                       </Badge>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">Updated {formatDate(tpl.updated_at)}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t('Updated {date}', { date: formatDate(tpl.updated_at) })}
+                  </p>
                 </div>
                 {manage && (
                   <RowActions
                     label={tpl.name}
                     onEdit={() => navigate(`/templates/${tpl.id}`)}
-                    extra={[{ label: 'Duplicate', icon: CopyIcon, onSelect: () => onDuplicate(tpl) }]}
+                    extra={[{ label: t('Duplicate'), icon: CopyIcon, onSelect: () => onDuplicate(tpl) }]}
                     onDelete={() => setDeleting(tpl)}
                   />
                 )}
@@ -215,11 +220,13 @@ export default function TemplatesPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete "${deleting?.name}"?`}
+        title={t('Delete "{name}"?', { name: deleting?.name ?? '' })}
         description={
           deleting?.rack_count
-            ? `${deleting.rack_count} rack(s) use this as their default template and will be left without one.`
-            : 'This permanently deletes the template. This cannot be undone.'
+            ? t('{rack_count} rack(s) use this as their default template and will be left without one.', {
+                rack_count: deleting.rack_count,
+              })
+            : t('This permanently deletes the template. This cannot be undone.')
         }
         onConfirm={confirmDelete}
         loading={del.isPending}

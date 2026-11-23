@@ -3,6 +3,7 @@ import { memo, useId, type PointerEvent as ReactPointerEvent, type SVGProps } fr
 import type { TemplateElement } from '@/lib/types'
 
 import { fillPlaceholders, INK, PAPER, SAMPLE } from './ink'
+import { t } from '@/i18n'
 
 function hash(str: string): number {
   let h = 2166136261
@@ -179,7 +180,7 @@ export const TemplatePreview = memo(function TemplatePreview({
       viewBox={`${-pad} ${-pad} ${width + pad * 2} ${height + pad * 2}`}
       className={className}
       role="img"
-      aria-label="Label preview"
+      aria-label={t('Label preview')}
       {...rest}
     >
       {bezel && (

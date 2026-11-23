@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { t } from '@/i18n'
 
 export function EmptyState({
   icon: Icon,
@@ -18,8 +19,8 @@ export function EmptyState({
         <Icon className="size-6 text-muted-foreground" />
       </div>
       <div className="space-y-1">
-        <p className="font-medium">{title}</p>
-        {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
+        <p className="font-medium">{t(title)}</p>
+        {description && <p className="max-w-sm text-sm text-muted-foreground">{t(description)}</p>}
       </div>
       {action}
     </div>

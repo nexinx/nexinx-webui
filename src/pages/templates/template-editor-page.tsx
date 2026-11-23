@@ -57,6 +57,7 @@ import {
 } from './editor-utils'
 import { COLOR_MODE_INKS, COLOR_MODE_LABELS, INK, PLACEHOLDERS } from './ink'
 import { TemplatePreview } from './template-preview'
+import { t } from '@/i18n'
 
 const ELEMENT_ICONS: Record<ElementType, LucideIcon> = {
   text: TypeIcon,
@@ -98,11 +99,11 @@ export default function TemplateEditorPage() {
     return (
       <EmptyState
         icon={FileQuestionIcon}
-        title="Template not found"
-        description="It may have been deleted."
+        title={t('Template not found')}
+        description={t('It may have been deleted.')}
         action={
           <Button asChild>
-            <Link to="/templates">Back to templates</Link>
+            <Link to="/templates">{t('Back to templates')}</Link>
           </Button>
         }
       />
@@ -241,7 +242,7 @@ function TemplateEditor({ template }: { template: Template | null }) {
   const save = async () => {
     const name = draft.name.trim()
     if (!name) {
-      setNameError('Name is required')
+      setNameError(t('Name is required'))
       document.getElementById('tpl-name')?.focus()
       return
     }
@@ -252,11 +253,11 @@ function TemplateEditor({ template }: { template: Template | null }) {
         const saved = await update.mutateAsync({ id: template.id, data: payload })
         setBaseline(JSON.stringify(toDraft(saved)))
         setDraft(toDraft(saved))
-        toast.success('Template saved')
+        toast.success(t('Template saved'))
       } else {
         const saved = await create.mutateAsync(payload)
         setBaseline(JSON.stringify(toDraft(saved)))
-        toast.success('Template created')
+        toast.success(t('Template created'))
         navigate(`/templates/${saved.id}`, { replace: true })
       }
     } catch (err) {
@@ -271,18 +272,18 @@ function TemplateEditor({ template }: { template: Template | null }) {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild aria-label="Back to templates">
+          <Button variant="outline" size="icon" asChild aria-label={t('Back to templates')}>
             <Link to="/templates">
               <ArrowLeftIcon />
             </Link>
           </Button>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              {template ? draft.name || 'Untitled template' : 'New template'}
+              {template ? draft.name || t('Untitled template') : t('New template')}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {draft.size}&quot; · {W}×{H}px · {COLOR_MODE_LABELS[draft.color_mode]}
-              {dirty && !readOnly && <span className="ml-2 text-amber-600">● Unsaved changes</span>}
+              {draft.size}&quot; · {W}×{H}px · {t(COLOR_MODE_LABELS[draft.color_mode])}
+              {dirty && !readOnly && <span className="ml-2 text-amber-600">{t('● Unsaved changes')}</span>}
             </p>
           </div>
         </div>
@@ -302,7 +303,7 @@ function TemplateEditor({ template }: { template: Template | null }) {
             )}
             <Button onClick={save} disabled={saving || (!!template && !dirty)}>
               {saving ? <Loader2Icon className="animate-spin" /> : <SaveIcon />}
-              {template ? 'Save changes' : 'Create template'}
+              {template ? t('Save changes') : t('Create template')}
             </Button>
           </div>
         )}
@@ -313,13 +314,17 @@ function TemplateEditor({ template }: { template: Template | null }) {
         <div className="space-y-4">
           <Card className="gap-0 py-0">
             {!readOnly && (
-              <div className="flex flex-wrap items-center gap-1 border-b p-2" role="toolbar" aria-label="Add element">
-                <span className="mr-1 px-1 text-xs font-medium text-muted-foreground">Add</span>
+              <div
+                className="flex flex-wrap items-center gap-1 border-b p-2"
+                role="toolbar"
+                aria-label={t('Add element')}
+              >
+                <span className="mr-1 px-1 text-xs font-medium text-muted-foreground">{t('Add')}</span>
                 {(Object.keys(ELEMENT_LABELS) as ElementType[]).map((type) => {
                   const Icon = ELEMENT_ICONS[type]
                   return (
                     <Button key={type} variant="ghost" size="sm" onClick={() => addElement(type)}>
-                      <Icon /> {ELEMENT_LABELS[type]}
+                      <Icon /> {t(ELEMENT_LABELS[type])}
                     </Button>
                   )
                 })}
@@ -330,7 +335,9 @@ function TemplateEditor({ template }: { template: Template | null }) {
               onKeyDown={onCanvasKeyDown}
               onPointerDown={() => setSelectedId(null)}
               className="flex min-h-72 items-center justify-center bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:16px_16px] p-6 outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-10"
-              aria-label="Template canvas. Select an element, then use arrow keys to move it and Delete to remove it."
+              aria-label={t(
+                t('Template canvas. Select an element, then use arrow keys to move it and Delete to remove it.'),
+              )}
             >
               <TemplatePreview
                 ref={svgRef}
@@ -345,21 +352,21 @@ function TemplateEditor({ template }: { template: Template | null }) {
             </div>
             {!readOnly && (
               <p className="border-t px-3 py-2 text-xs text-muted-foreground">
-                Drag elements to position them. Arrow keys nudge by 1px (Shift: 10px). Placeholders like{' '}
-                <code className="rounded bg-muted px-1">{'{price}'}</code> are filled with product data on the device.
+                {t('Drag elements to position them. Arrow keys nudge by 1px (Shift: 10px).')}{' '}
+                {t('Placeholders like {example} are filled with product data on the device.', { example: '{price}' })}
               </p>
             )}
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Layers</CardTitle>
-              <CardDescription>Elements are drawn top to bottom; later layers appear on top.</CardDescription>
+              <CardTitle className="text-base">{t('Layers')}</CardTitle>
+              <CardDescription>{t('Elements are drawn top to bottom; later layers appear on top.')}</CardDescription>
             </CardHeader>
             <CardContent>
               {draft.elements.length === 0 ? (
                 <p className="py-4 text-center text-sm text-muted-foreground">
-                  {readOnly ? 'This template has no elements.' : 'No elements yet. Use the toolbar to add one.'}
+                  {readOnly ? t('This template has no elements.') : t('No elements yet. Use the toolbar to add one.')}
                 </p>
               ) : (
                 <ul className="divide-y rounded-lg border">
@@ -379,7 +386,7 @@ function TemplateEditor({ template }: { template: Template | null }) {
                           onClick={() => setSelectedId(el.id)}
                         >
                           <Icon className="size-4 shrink-0 text-muted-foreground" />
-                          <span className="font-medium">{ELEMENT_LABELS[el.type]}</span>
+                          <span className="font-medium">{t(ELEMENT_LABELS[el.type])}</span>
                           <span className="truncate text-muted-foreground">{el.content}</span>
                         </button>
                         <span className="hidden font-mono text-xs text-muted-foreground sm:inline">
@@ -387,17 +394,21 @@ function TemplateEditor({ template }: { template: Template | null }) {
                         </span>
                         {!readOnly && (
                           <div className="flex">
-                            <IconButton label="Move layer down" disabled={i === 0} onClick={() => moveLayer(el.id, -1)}>
+                            <IconButton
+                              label={t('Move layer down')}
+                              disabled={i === 0}
+                              onClick={() => moveLayer(el.id, -1)}
+                            >
                               <ArrowUpIcon />
                             </IconButton>
                             <IconButton
-                              label="Move layer up"
+                              label={t('Move layer up')}
                               disabled={i === draft.elements.length - 1}
                               onClick={() => moveLayer(el.id, 1)}
                             >
                               <ArrowDownIcon />
                             </IconButton>
-                            <IconButton label="Delete element" onClick={() => removeElement(el.id)}>
+                            <IconButton label={t('Delete element')} onClick={() => removeElement(el.id)}>
                               <Trash2Icon />
                             </IconButton>
                           </div>
@@ -415,21 +426,21 @@ function TemplateEditor({ template }: { template: Template | null }) {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Template</CardTitle>
+              <CardTitle className="text-base">{t('Template')}</CardTitle>
             </CardHeader>
             <CardContent>
               <fieldset disabled={readOnly} className="grid gap-4">
-                <Field label="Name" htmlFor="tpl-name" error={nameError ?? undefined}>
+                <Field label={t('Name')} htmlFor="tpl-name" error={nameError ?? undefined}>
                   <Input
                     id="tpl-name"
                     value={draft.name}
                     maxLength={120}
-                    placeholder="Standard price tag"
+                    placeholder={t('Standard price tag')}
                     aria-invalid={!!nameError}
                     onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
                   />
                 </Field>
-                <Field label="Description" htmlFor="tpl-desc">
+                <Field label={t('Description')} htmlFor="tpl-desc">
                   <Textarea
                     id="tpl-desc"
                     rows={2}
@@ -439,7 +450,7 @@ function TemplateEditor({ template }: { template: Template | null }) {
                   />
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Display size" htmlFor="tpl-size">
+                  <Field label={t('Display size')} htmlFor="tpl-size">
                     <Select value={draft.size} onValueChange={(size) => setCanvas({ size })} disabled={readOnly}>
                       <SelectTrigger id="tpl-size" className="w-full">
                         <SelectValue />
@@ -456,7 +467,7 @@ function TemplateEditor({ template }: { template: Template | null }) {
                       </SelectContent>
                     </Select>
                   </Field>
-                  <Field label="Orientation" htmlFor="tpl-orientation">
+                  <Field label={t('Orientation')} htmlFor="tpl-orientation">
                     <Select
                       value={draft.orientation}
                       onValueChange={(v) => setCanvas({ orientation: v as Orientation })}
@@ -466,16 +477,16 @@ function TemplateEditor({ template }: { template: Template | null }) {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="landscape">Landscape</SelectItem>
-                        <SelectItem value="portrait">Portrait</SelectItem>
+                        <SelectItem value="landscape">{t('Landscape')}</SelectItem>
+                        <SelectItem value="portrait">{t('Portrait')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </Field>
                 </div>
                 <Field
-                  label="Colour mode"
+                  label={t('Colour mode')}
                   htmlFor="tpl-color"
-                  hint="Colours not supported by the panel are converted automatically."
+                  hint={t('Colours not supported by the panel are converted automatically.')}
                 >
                   <Select
                     value={draft.color_mode}
@@ -488,7 +499,7 @@ function TemplateEditor({ template }: { template: Template | null }) {
                     <SelectContent>
                       {(Object.keys(COLOR_MODE_LABELS) as ColorMode[]).map((m) => (
                         <SelectItem key={m} value={m}>
-                          {COLOR_MODE_LABELS[m]}
+                          {t(COLOR_MODE_LABELS[m])}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -496,13 +507,13 @@ function TemplateEditor({ template }: { template: Template | null }) {
                 </Field>
                 <div className="flex items-center justify-between rounded-lg border p-3">
                   <div>
-                    <p className="text-sm font-medium">Active</p>
-                    <p className="text-xs text-muted-foreground">Inactive templates can't be assigned.</p>
+                    <p className="text-sm font-medium">{t('Active')}</p>
+                    <p className="text-xs text-muted-foreground">{t("Inactive templates can't be assigned.")}</p>
                   </div>
                   <Switch
                     checked={draft.is_active}
                     onCheckedChange={(is_active) => setDraft((d) => ({ ...d, is_active }))}
-                    aria-label="Template active"
+                    aria-label={t('Template active')}
                   />
                 </div>
                 {template && (
@@ -621,7 +632,7 @@ function InkPicker({
             type="button"
             role="radio"
             aria-checked={value === c}
-            aria-label={c}
+            aria-label={t(c)}
             title={c}
             disabled={disabled}
             onClick={() => onChange(c)}
@@ -663,10 +674,10 @@ function ElementPanel({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base">{ELEMENT_LABELS[el.type]}</CardTitle>
+        <CardTitle className="text-base">{t(ELEMENT_LABELS[el.type])}</CardTitle>
         {!readOnly && (
           <Button variant="ghost" size="sm" className="text-destructive" onClick={onDelete}>
-            <Trash2Icon /> Remove
+            <Trash2Icon /> {t('Remove')}
           </Button>
         )}
       </CardHeader>
@@ -674,9 +685,9 @@ function ElementPanel({
         <fieldset disabled={readOnly} className="grid gap-4">
           {hasContent && (
             <Field
-              label={el.type === 'barcode' || el.type === 'qrcode' ? 'Data' : 'Content'}
+              label={el.type === 'barcode' || el.type === 'qrcode' ? t('Data') : t('Content')}
               htmlFor="el-content"
-              hint={`Placeholders: ${PLACEHOLDERS.map((p) => `{${p}}`).join(' ')}`}
+              hint={`${t('Placeholders')}: ${PLACEHOLDERS.map((p) => `{${p}}`).join(' ')}`}
             >
               <Input
                 id="el-content"
@@ -712,42 +723,42 @@ function ElementPanel({
             <div className="grid grid-cols-3 gap-2">
               <NumField
                 id="el-font"
-                label="Font size"
+                label={t('Font size')}
                 value={el.font_size}
                 min={6}
                 max={200}
                 onCommit={(font_size) => onChange({ font_size })}
               />
               <div className="grid gap-1">
-                <span className="text-xs text-muted-foreground">Weight</span>
+                <span className="text-xs text-muted-foreground">{t('Weight')}</span>
                 <Select
                   value={el.font_weight}
                   onValueChange={(v) => onChange({ font_weight: v as TemplateElement['font_weight'] })}
                   disabled={readOnly}
                 >
-                  <SelectTrigger size="sm" className="w-full" aria-label="Font weight">
+                  <SelectTrigger size="sm" className="w-full" aria-label={t('Font weight')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="normal">Normal</SelectItem>
-                    <SelectItem value="bold">Bold</SelectItem>
+                    <SelectItem value="normal">{t('Normal')}</SelectItem>
+                    <SelectItem value="bold">{t('Bold')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="grid gap-1">
-                <span className="text-xs text-muted-foreground">Align</span>
+                <span className="text-xs text-muted-foreground">{t('Align')}</span>
                 <Select
                   value={el.align}
                   onValueChange={(v) => onChange({ align: v as TemplateElement['align'] })}
                   disabled={readOnly}
                 >
-                  <SelectTrigger size="sm" className="w-full" aria-label="Text alignment">
+                  <SelectTrigger size="sm" className="w-full" aria-label={t('Text alignment')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="left">Left</SelectItem>
-                    <SelectItem value="center">Center</SelectItem>
-                    <SelectItem value="right">Right</SelectItem>
+                    <SelectItem value="left">{t('Left')}</SelectItem>
+                    <SelectItem value="center">{t('Center')}</SelectItem>
+                    <SelectItem value="right">{t('Right')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -756,7 +767,7 @@ function ElementPanel({
 
           <div className="flex flex-wrap gap-6">
             <InkPicker
-              label={el.type === 'rect' ? 'Border' : 'Colour'}
+              label={el.type === 'rect' ? t('Border') : t('Colour')}
               value={el.color}
               options={inks}
               onChange={(c) => onChange({ color: c as InkColor })}
@@ -764,7 +775,7 @@ function ElementPanel({
             />
             {hasFill && (
               <InkPicker
-                label="Background"
+                label={t('Background')}
                 value={el.fill}
                 options={['none', ...inks]}
                 onChange={(fill) => onChange({ fill })}

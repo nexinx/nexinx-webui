@@ -25,6 +25,7 @@ import { ROLE_LABELS } from '@/lib/permissions'
 import type { User, UserRole } from '@/lib/types'
 
 import { UserFormDialog } from './user-form-dialog'
+import { t } from '@/i18n'
 
 const PAGE_SIZE = 20
 const FILTERS = ['role', 'active'] as const
@@ -49,7 +50,7 @@ export default function UsersPage() {
     if (!deleting) return
     try {
       await del.mutateAsync(deleting.id)
-      toast.success(`${deleting.full_name} was removed`)
+      toast.success(t('{full_name} was removed', { full_name: deleting.full_name }))
       setDeleting(null)
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -59,8 +60,8 @@ export default function UsersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Users"
-        description="Manage who can access the platform and what they can do."
+        title={t('Users')}
+        description={t('Manage who can access the platform and what they can do.')}
         actions={
           <Button
             onClick={() => {
@@ -68,34 +69,34 @@ export default function UsersPage() {
               setFormOpen(true)
             }}
           >
-            <UserPlusIcon /> Add user
+            <UserPlusIcon /> {t('Add user')}
           </Button>
         }
       />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search name or email…" />
+        <SearchInput value={search} onChange={setSearch} placeholder={t('Search name or email…')} />
         <Select value={filters.role} onValueChange={(v) => setFilter('role', v)}>
-          <SelectTrigger className="w-full sm:w-40" aria-label="Filter by role">
+          <SelectTrigger className="w-full sm:w-40" aria-label={t('Filter by role')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All roles</SelectItem>
+            <SelectItem value="all">{t('All roles')}</SelectItem>
             {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
               <SelectItem key={r} value={r}>
-                {ROLE_LABELS[r]}
+                {t(ROLE_LABELS[r])}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Select value={filters.active} onValueChange={(v) => setFilter('active', v)}>
-          <SelectTrigger className="w-full sm:w-36" aria-label="Filter by status">
+          <SelectTrigger className="w-full sm:w-36" aria-label={t('Filter by status')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Any status</SelectItem>
-            <SelectItem value="true">Active</SelectItem>
-            <SelectItem value="false">Inactive</SelectItem>
+            <SelectItem value="all">{t('Any status')}</SelectItem>
+            <SelectItem value="true">{t('Active')}</SelectItem>
+            <SelectItem value="false">{t('Inactive')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -104,11 +105,11 @@ export default function UsersPage() {
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">User</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="hidden md:table-cell">Last sign in</TableHead>
-              <TableHead className="hidden lg:table-cell">Joined</TableHead>
+              <TableHead className="pl-4">{t('User')}</TableHead>
+              <TableHead>{t('Role')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('Last sign in')}</TableHead>
+              <TableHead className="hidden lg:table-cell">{t('Joined')}</TableHead>
               <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
@@ -118,7 +119,11 @@ export default function UsersPage() {
             ) : !data?.items.length ? (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={6}>
-                  <EmptyState icon={UsersIcon} title="No users found" description="Try adjusting your filters." />
+                  <EmptyState
+                    icon={UsersIcon}
+                    title={t('No users found')}
+                    description={t('Try adjusting your filters.')}
+                  />
                 </TableCell>
               </TableRow>
             ) : (
@@ -149,7 +154,7 @@ export default function UsersPage() {
                     <ActiveBadge active={u.is_active} />
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">
-                    {u.last_login_at ? timeAgo(u.last_login_at) : 'Never'}
+                    {u.last_login_at ? timeAgo(u.last_login_at) : t('Never')}
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground lg:table-cell">
                     {formatDate(u.created_at)}
@@ -186,9 +191,13 @@ export default function UsersPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Remove ${deleting?.full_name}?`}
-        description="Their account is deleted and they are signed out everywhere. Consider deactivating instead to keep their history."
-        confirmLabel="Remove user"
+        title={t('Remove {name}?', { name: deleting?.full_name ?? '' })}
+        description={t(
+          t(
+            'Their account is deleted and they are signed out everywhere. Consider deactivating instead to keep their history.',
+          ),
+        )}
+        confirmLabel={t('Remove user')}
         onConfirm={confirmDelete}
         loading={del.isPending}
       />

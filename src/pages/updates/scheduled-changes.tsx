@@ -29,14 +29,15 @@ import { canManage } from '@/lib/permissions'
 import type { ScheduledChange, ScheduleStatus } from '@/lib/types'
 import { scheduleToIso, toLocalInput, type ScheduleValue } from '@/lib/schedule'
 import { cn } from '@/lib/utils'
+import { t, tk } from '@/i18n'
 
 const PAGE_SIZE = 20
 
 const STATUS_LABELS: Record<ScheduleStatus, string> = {
-  pending: 'Waiting',
-  applied: 'Applied',
-  cancelled: 'Cancelled',
-  failed: 'Failed',
+  pending: tk('Waiting'),
+  applied: tk('Applied'),
+  cancelled: tk('Cancelled'),
+  failed: tk('Failed'),
 }
 
 const STATUS_STYLES: Record<ScheduleStatus, string> = {
@@ -47,20 +48,20 @@ const STATUS_STYLES: Record<ScheduleStatus, string> = {
 }
 
 const FIELD_LABELS: Record<string, string> = {
-  price: 'Price',
-  old_price: 'Regular price',
-  name: 'Name',
+  price: tk('Price'),
+  old_price: tk('Regular price'),
+  name: tk('Name'),
   sku: 'SKU',
-  barcode: 'Barcode',
-  currency: 'Currency',
-  unit: 'Unit',
-  unit_price: 'Unit price',
-  category: 'Category',
-  origin: 'Origin',
-  promo: 'Promo',
-  url: 'Link',
-  description: 'Description',
-  extra: 'Custom fields',
+  barcode: tk('Barcode'),
+  currency: tk('Currency'),
+  unit: tk('Unit'),
+  unit_price: tk('Unit price'),
+  category: tk('Category'),
+  origin: tk('Origin'),
+  promo: tk('Promo'),
+  url: tk('Link'),
+  description: tk('Description'),
+  extra: tk('Custom fields'),
 }
 
 const MONEY = new Set(['price', 'old_price'])
@@ -79,7 +80,7 @@ function ChangeList({ change }: { change: ScheduledChange }) {
     <ul className="space-y-0.5 text-sm">
       {Object.entries(change.changes).map(([field, value]) => (
         <li key={field} className="flex flex-wrap items-baseline gap-x-1.5">
-          <span className="text-muted-foreground">{FIELD_LABELS[field] ?? field}:</span>
+          <span className="text-muted-foreground">{t(FIELD_LABELS[field] ?? field)}:</span>
           {field in change.previous && (
             <>
               <span className="text-muted-foreground line-through">
@@ -115,7 +116,12 @@ export function ScheduledChanges() {
     setApplying(c.id)
     try {
       const res = await apply.mutateAsync(c.id)
-      toast.success(`Applied to ${c.product?.name ?? 'product'}; ${res.labels_queued} label(s) updating`)
+      toast.success(
+        t('Applied to {name}; {labels_queued} label(s) updating', {
+          name: c.product?.name ?? t('product'),
+          labels_queued: res.labels_queued,
+        }),
+      )
     } catch (err) {
       toast.error(getErrorMessage(err))
     } finally {
@@ -127,7 +133,7 @@ export function ScheduledChanges() {
     if (!cancelling) return
     try {
       await cancel.mutateAsync(cancelling.id)
-      toast.success('Scheduled change cancelled')
+      toast.success(t('Scheduled change cancelled'))
       setCancelling(null)
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -140,7 +146,7 @@ export function ScheduledChanges() {
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          Product changes waiting for their time. When it comes, the product is updated and its labels are sent.
+          {t('Product changes waiting for their time. When it comes, the product is updated and its labels are sent.')}
         </p>
         <Select
           value={status}
@@ -149,16 +155,16 @@ export function ScheduledChanges() {
             setPage(1)
           }}
         >
-          <SelectTrigger className="w-full sm:w-40" aria-label="Filter by status">
+          <SelectTrigger className="w-full sm:w-40" aria-label={t('Filter by status')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {(Object.keys(STATUS_LABELS) as ScheduleStatus[]).map((s) => (
               <SelectItem key={s} value={s}>
-                {STATUS_LABELS[s]}
+                {t(STATUS_LABELS[s])}
               </SelectItem>
             ))}
-            <SelectItem value="all">All</SelectItem>
+            <SelectItem value="all">{t('All')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -167,11 +173,11 @@ export function ScheduledChanges() {
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">Product</TableHead>
-              <TableHead>Changes</TableHead>
-              <TableHead>When</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="hidden lg:table-cell">By</TableHead>
+              <TableHead className="pl-4">{t('Product')}</TableHead>
+              <TableHead>{t('Changes')}</TableHead>
+              <TableHead>{t('When')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead className="hidden lg:table-cell">{t('By')}</TableHead>
               {manage && <TableHead className="w-32" />}
             </TableRow>
           </TableHeader>
@@ -183,8 +189,8 @@ export function ScheduledChanges() {
                 <TableCell colSpan={colCount}>
                   <EmptyState
                     icon={CalendarClockIcon}
-                    title={status === 'pending' ? 'Nothing scheduled' : 'No scheduled changes'}
-                    description="Edit a product and choose “Schedule”, or import a price CSV with a later time."
+                    title={status === 'pending' ? t('Nothing scheduled') : t('No scheduled changes')}
+                    description={t('Edit a product and choose “Schedule”, or import a price CSV with a later time.')}
                   />
                 </TableCell>
               </TableRow>
@@ -192,7 +198,7 @@ export function ScheduledChanges() {
               data.items.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell className="max-w-56 pl-4 align-top">
-                    <div className="truncate font-medium">{c.product?.name ?? 'Deleted product'}</div>
+                    <div className="truncate font-medium">{c.product?.name ?? t('Deleted product')}</div>
                     <div className="font-mono text-xs text-muted-foreground">{c.product?.sku}</div>
                   </TableCell>
                   <TableCell className="align-top">
@@ -209,14 +215,14 @@ export function ScheduledChanges() {
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Badge variant="secondary" className={cn('font-medium', STATUS_STYLES[c.status])}>
-                            {STATUS_LABELS[c.status]}
+                            {t(STATUS_LABELS[c.status])}
                           </Badge>
                         </TooltipTrigger>
                         <TooltipContent className="max-w-xs">{c.error}</TooltipContent>
                       </Tooltip>
                     ) : (
                       <Badge variant="secondary" className={cn('font-medium', STATUS_STYLES[c.status])}>
-                        {STATUS_LABELS[c.status]}
+                        {t(STATUS_LABELS[c.status])}
                       </Badge>
                     )}
                   </TableCell>
@@ -234,12 +240,12 @@ export function ScheduledChanges() {
                                 size="icon-sm"
                                 onClick={() => void applyNow(c)}
                                 disabled={applying === c.id}
-                                aria-label="Apply now"
+                                aria-label={t('Apply now')}
                               >
                                 {applying === c.id ? <Loader2Icon className="animate-spin" /> : <PlayIcon />}
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Apply now</TooltipContent>
+                            <TooltipContent>{t('Apply now')}</TooltipContent>
                           </Tooltip>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -247,12 +253,12 @@ export function ScheduledChanges() {
                                 variant="ghost"
                                 size="icon-sm"
                                 onClick={() => setRescheduling(c)}
-                                aria-label="Change time"
+                                aria-label={t('Change time')}
                               >
                                 <CalendarCogIcon />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Change time</TooltipContent>
+                            <TooltipContent>{t('Change time')}</TooltipContent>
                           </Tooltip>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -260,12 +266,12 @@ export function ScheduledChanges() {
                                 variant="ghost"
                                 size="icon-sm"
                                 onClick={() => setCancelling(c)}
-                                aria-label="Cancel change"
+                                aria-label={t('Cancel change')}
                               >
                                 <XIcon />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Cancel</TooltipContent>
+                            <TooltipContent>{t('Cancel')}</TooltipContent>
                           </Tooltip>
                         </div>
                       )}
@@ -292,8 +298,10 @@ export function ScheduledChanges() {
       <ConfirmDialog
         open={!!cancelling}
         onOpenChange={(o) => !o && setCancelling(null)}
-        title="Cancel this scheduled change?"
-        description={`${cancelling?.product?.name ?? 'The product'} keeps its current values and its labels are not changed.`}
+        title={t('Cancel this scheduled change?')}
+        description={t('{name} keeps its current values and its labels are not changed.', {
+          name: cancelling?.product?.name ?? t('The product'),
+        })}
         onConfirm={confirmCancel}
         loading={cancel.isPending}
       />
@@ -332,7 +340,7 @@ function RescheduleForm({ change, onClose }: { change: ScheduledChange; onClose:
     }
     try {
       await reschedule.mutateAsync({ id: change.id, runAt: runAt! })
-      toast.success(`Moved to ${formatDateTime(runAt)}`)
+      toast.success(t('Moved to {runAt}', { runAt: formatDateTime(runAt) }))
       onClose()
     } catch (err) {
       setError(getErrorMessage(err))
@@ -342,15 +350,15 @@ function RescheduleForm({ change, onClose }: { change: ScheduledChange; onClose:
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Change time</DialogTitle>
+        <DialogTitle>{t('Change time')}</DialogTitle>
         <DialogDescription>{change.product?.name}</DialogDescription>
       </DialogHeader>
       <SchedulePicker
         id="reschedule-at"
         value={value}
         onChange={(v) => setValue({ ...v, mode: 'later' })}
-        laterLabel="At"
-        nowLabel="Now"
+        laterLabel={t('At')}
+        nowLabel={t('Now')}
         error={error}
         className="[&_[role=radiogroup]]:hidden"
       />

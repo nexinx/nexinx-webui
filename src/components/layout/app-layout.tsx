@@ -13,24 +13,27 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 
 import { AppSidebar } from './app-sidebar'
 import { PageLoader } from './page-loader'
+import { FullscreenToggle } from './fullscreen-toggle'
+import { LanguageToggle } from './language-toggle'
 import { MqttIndicator } from './mqtt-indicator'
 import { ThemeToggle } from './theme-toggle'
 import { UpdatesIndicator } from './updates-indicator'
 import { UserMenu } from './user-menu'
+import { t, tk } from '@/i18n'
 
 const LABELS: Record<string, string> = {
-  dashboard: 'Dashboard',
-  templates: 'Templates',
-  areas: 'Areas',
-  racks: 'Racks',
-  users: 'Users',
-  scan: 'Scan',
-  labels: 'Labels',
-  products: 'Products',
-  stations: 'Base stations',
-  updates: 'Updates',
-  settings: 'Account settings',
-  new: 'New',
+  dashboard: tk('Dashboard'),
+  templates: tk('Templates'),
+  areas: tk('Areas'),
+  racks: tk('Racks'),
+  users: tk('Users'),
+  scan: tk('Scan'),
+  labels: tk('Labels'),
+  products: tk('Products'),
+  stations: tk('Base stations'),
+  updates: tk('Updates'),
+  settings: tk('Account settings'),
+  new: tk('New'),
 }
 
 /** Pages that live under another section in the breadcrumb. */
@@ -45,7 +48,7 @@ function Crumbs() {
       <BreadcrumbList>
         {parts.map((part, i) => {
           const to = '/' + parts.slice(0, i + 1).join('/')
-          const label = LABELS[part] ?? 'Edit'
+          const label = t(LABELS[part] ?? t('Edit'))
           const last = i === parts.length - 1
           return (
             <Fragment key={to}>
@@ -78,6 +81,8 @@ export function AppLayout() {
           <div className="ml-auto flex items-center gap-1">
             <MqttIndicator />
             <UpdatesIndicator />
+            <FullscreenToggle />
+            <LanguageToggle />
             <ThemeToggle />
             <UserMenu />
           </div>

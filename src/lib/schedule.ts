@@ -1,3 +1,5 @@
+import { t, tk } from '@/i18n'
+
 export interface ScheduleValue {
   mode: 'now' | 'later'
   /** Local date-time as used by <input type="datetime-local">, e.g. 2026-11-24T07:00 */
@@ -31,13 +33,13 @@ export const defaultSchedule = (): ScheduleValue => ({ mode: 'now', at: toLocalI
 export function scheduleToIso(value: ScheduleValue): string | null {
   if (value.mode === 'now') return null
   const d = new Date(value.at)
-  if (!value.at || Number.isNaN(d.getTime())) throw new Error('Choose a date and time')
-  if (d.getTime() <= Date.now() + 60_000) throw new Error('Choose a time in the future')
+  if (!value.at || Number.isNaN(d.getTime())) throw new Error(t('Choose a date and time'))
+  if (d.getTime() <= Date.now() + 60_000) throw new Error(t('Choose a time in the future'))
   return d.toISOString()
 }
 
 export const SCHEDULE_PRESETS: { label: string; get: () => Date }[] = [
-  { label: 'Tonight 22:00', get: () => atHour(22, 0) },
-  { label: 'Tomorrow 07:00', get: () => atHour(7, 1) },
-  { label: 'Monday 07:00', get: () => nextMonday(7) },
+  { label: tk('Tonight 22:00'), get: () => atHour(22, 0) },
+  { label: tk('Tomorrow 07:00'), get: () => atHour(7, 1) },
+  { label: tk('Monday 07:00'), get: () => nextMonday(7) },
 ]

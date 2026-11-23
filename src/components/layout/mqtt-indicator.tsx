@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMqttStatus } from '@/features/resources'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
 
 /** Header dot showing whether label updates can reach the base stations. */
 export function MqttIndicator() {
@@ -11,10 +12,10 @@ export function MqttIndicator() {
   if (!data) return null
   const ok = data.worker_running && data.connected
   const text = ok
-    ? `MQTT connected (${data.broker})`
+    ? t('MQTT connected ({broker})', { broker: data.broker ?? '' })
     : data.worker_running
-      ? `MQTT not connected: ${data.last_error ?? data.broker}`
-      : 'ESL worker is not running; labels are not being updated'
+      ? t('MQTT not connected: {reason}', { reason: t(data.last_error ?? data.broker ?? '') })
+      : t('ESL worker is not running; labels are not being updated')
   return (
     <Tooltip>
       <TooltipTrigger asChild>

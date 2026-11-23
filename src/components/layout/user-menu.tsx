@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/hooks/use-auth'
 import { initials } from '@/lib/format'
+import { t } from '@/i18n'
 
 /** Account menu shown at the top right of the app bar. */
 export function UserMenu() {
@@ -25,7 +26,7 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account menu">
+        <Button variant="ghost" size="icon" className="rounded-full" aria-label={t('Account menu')}>
           <Avatar className="size-8">
             <AvatarFallback className="text-xs">{initials(user.full_name)}</AvatarFallback>
           </Avatar>
@@ -45,7 +46,7 @@ export function UserMenu() {
         <DropdownMenuGroup>
           <DropdownMenuItem onSelect={() => navigate('/settings')}>
             <UserCogIcon />
-            Account settings
+            {t('Account settings')}
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
@@ -56,7 +57,7 @@ export function UserMenu() {
           }}
         >
           <LogOutIcon />
-          Sign out
+          {t('Sign out')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

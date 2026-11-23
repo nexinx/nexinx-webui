@@ -23,6 +23,7 @@ import { canManage } from '@/lib/permissions'
 import type { JobStatus } from '@/lib/types'
 
 import { ScheduledChanges } from './scheduled-changes'
+import { t } from '@/i18n'
 
 const PAGE_SIZE = 25
 const FILTERS = ['status'] as const
@@ -36,8 +37,10 @@ export default function UpdatesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Label updates"
-        description="Images sent to labels over MQTT, and product changes scheduled for later. Refreshes automatically."
+        title={t('Label updates')}
+        description={t(
+          t('Images sent to labels over MQTT, and product changes scheduled for later. Refreshes automatically.'),
+        )}
       />
       <Tabs
         value={tab}
@@ -45,7 +48,7 @@ export default function UpdatesPage() {
         className="gap-6"
       >
         <TabsList>
-          <TabsTrigger value="sent">Sent to labels</TabsTrigger>
+          <TabsTrigger value="sent">{t('Sent to labels')}</TabsTrigger>
           <TabsTrigger value="scheduled">
             Scheduled
             {pending > 0 && (
@@ -82,7 +85,7 @@ function SentUpdates() {
   const doRetry = async (id: string) => {
     try {
       await retry.mutateAsync(id)
-      toast.success('Update queued again')
+      toast.success(t('Update queued again'))
     } catch (err) {
       toast.error(getErrorMessage(err))
     }
@@ -102,7 +105,7 @@ function SentUpdates() {
           >
             <Card className={filters.status === s ? 'ring-2 ring-primary' : undefined}>
               <CardContent>
-                <p className="text-xs text-muted-foreground">{JOB_STATUS_LABELS[s]} · 24h</p>
+                <p className="text-xs text-muted-foreground">{t(JOB_STATUS_LABELS[s])} · 24h</p>
                 <p className="text-2xl font-semibold tabular-nums">{formatNumber(summary.data?.[s] ?? 0)}</p>
               </CardContent>
             </Card>
@@ -111,16 +114,16 @@ function SentUpdates() {
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search tag ID…" />
+        <SearchInput value={search} onChange={setSearch} placeholder={t('Search tag ID…')} />
         <Select value={filters.status} onValueChange={(v) => setFilter('status', v)}>
-          <SelectTrigger className="w-full sm:w-40" aria-label="Filter by status">
+          <SelectTrigger className="w-full sm:w-40" aria-label={t('Filter by status')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="all">{t('All statuses')}</SelectItem>
             {(Object.keys(JOB_STATUS_LABELS) as JobStatus[]).map((s) => (
               <SelectItem key={s} value={s}>
-                {JOB_STATUS_LABELS[s]}
+                {t(JOB_STATUS_LABELS[s])}
               </SelectItem>
             ))}
           </SelectContent>
@@ -131,12 +134,12 @@ function SentUpdates() {
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">Label</TableHead>
-              <TableHead>Reason</TableHead>
-              <TableHead className="hidden md:table-cell">Station</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="hidden lg:table-cell">Details</TableHead>
-              <TableHead className="hidden sm:table-cell">Requested</TableHead>
+              <TableHead className="pl-4">{t('Label')}</TableHead>
+              <TableHead>{t('Reason')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('Station')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead className="hidden lg:table-cell">{t('Details')}</TableHead>
+              <TableHead className="hidden sm:table-cell">{t('Requested')}</TableHead>
               {manage && <TableHead className="w-12" />}
             </TableRow>
           </TableHeader>
@@ -148,8 +151,8 @@ function SentUpdates() {
                 <TableCell colSpan={colCount}>
                   <EmptyState
                     icon={SendIcon}
-                    title="No updates"
-                    description="Updates appear when labels are assigned, products change or you resend a label."
+                    title={t('No updates')}
+                    description={t('Updates appear when labels are assigned, products change or you resend a label.')}
                   />
                 </TableCell>
               </TableRow>
@@ -165,7 +168,7 @@ function SentUpdates() {
                       <span className="text-muted-foreground">{j.tag_id}</span>
                     )}
                   </TableCell>
-                  <TableCell>{JOB_REASON_LABELS[j.reason] ?? j.reason}</TableCell>
+                  <TableCell>{t(JOB_REASON_LABELS[j.reason]) ?? j.reason}</TableCell>
                   <TableCell className="hidden font-mono text-xs text-muted-foreground md:table-cell">
                     {j.station_code ?? '—'}
                   </TableCell>
@@ -193,8 +196,8 @@ function SentUpdates() {
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => doRetry(j.id)}
-                          aria-label={`Retry ${j.tag_id}`}
-                          title="Send again"
+                          aria-label={t('Retry {tag}', { tag: j.tag_id })}
+                          title={t('Send again')}
                         >
                           <RotateCwIcon />
                         </Button>

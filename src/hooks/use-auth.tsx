@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { api, refreshSession, registerSessionHandlers, setAccessToken } from '@/lib/api'
 import type { TokenResponse, User } from '@/lib/types'
+import { t } from '@/i18n'
 
 type AuthStatus = 'loading' | 'authenticated' | 'anonymous'
 
@@ -43,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       onRefreshed: applyTokens,
       onExpired: () => {
         clearSession()
-        toast.info('Your session has expired. Please sign in again.')
+        toast.info(t('Your session has expired. Please sign in again.'))
       },
     })
   }, [applyTokens, clearSession])

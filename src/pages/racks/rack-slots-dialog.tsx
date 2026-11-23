@@ -12,6 +12,7 @@ import { LABEL_STATUS_LABELS } from '@/lib/labels'
 import type { LabelStatus, Rack } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { LabelPickerDialog } from './label-picker-dialog'
+import { t } from '@/i18n'
 
 const CELL_STYLE: Record<LabelStatus, string> = {
   unbound: 'border-zinc-400/60 bg-zinc-500/10',
@@ -44,15 +45,18 @@ export function RackSlotsDialog({
             {rack?.name} <span className="font-mono text-muted-foreground">({rack?.code})</span>
           </DialogTitle>
           <DialogDescription>
-            {filled} of {rack?.capacity ?? 0} slots have a label. Level 1 is the top shelf.
-            {manage && ' Click an empty slot to place a label there.'}
+            {t('{filled} of {capacity} slots have a label. Level 1 is the top shelf.', {
+              filled,
+              capacity: rack?.capacity ?? 0,
+            })}
+            {manage && ` ${t('Click an empty slot to place a label there.')}`}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
           {(Object.keys(CELL_STYLE) as LabelStatus[]).map((s) => (
             <span key={s} className="flex items-center gap-1.5">
-              <span className={cn('size-3 rounded-sm border', CELL_STYLE[s])} /> {LABEL_STATUS_LABELS[s]}
+              <span className={cn('size-3 rounded-sm border', CELL_STYLE[s])} /> {t(LABEL_STATUS_LABELS[s])}
             </span>
           ))}
         </div>
@@ -78,7 +82,7 @@ export function RackSlotsDialog({
                           disabled={!manage}
                           onClick={() => setTarget({ level, slot: c.slot })}
                           className="flex h-16 w-24 shrink-0 flex-col items-center justify-center rounded border border-dashed text-xs text-muted-foreground transition-colors enabled:hover:bg-muted"
-                          aria-label={`Empty slot level ${level} slot ${c.slot}`}
+                          aria-label={t('Empty slot level {level} slot {slot}', { level, slot: c.slot })}
                         >
                           {manage && <PlusIcon className="size-4" />}
                           <span>S{c.slot}</span>
@@ -96,7 +100,7 @@ export function RackSlotsDialog({
                               CELL_STYLE[lb.status],
                             )}
                           >
-                            <span className="line-clamp-2 font-medium">{lb.product?.name ?? 'No product'}</span>
+                            <span className="line-clamp-2 font-medium">{lb.product?.name ?? t('No product')}</span>
                             <span className="flex items-center justify-between text-muted-foreground">
                               <span>S{c.slot}</span>
                               {lb.product && (
@@ -108,7 +112,7 @@ export function RackSlotsDialog({
                           </button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          <span className="font-mono">{lb.tag_id}</span> · {LABEL_STATUS_LABELS[lb.status]}
+                          <span className="font-mono">{lb.tag_id}</span> · {t(LABEL_STATUS_LABELS[lb.status])}
                         </TooltipContent>
                       </Tooltip>
                     )
@@ -120,7 +124,7 @@ export function RackSlotsDialog({
 
         {!!data?.unplaced.length && (
           <div className="text-sm">
-            <p className="mb-1 font-medium">On this rack without a slot</p>
+            <p className="mb-1 font-medium">{t('On this rack without a slot')}</p>
             <div className="flex flex-wrap gap-1.5">
               {data.unplaced.map((lb) => (
                 <Badge

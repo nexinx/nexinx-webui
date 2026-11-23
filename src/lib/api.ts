@@ -1,5 +1,7 @@
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 
+import { t } from '@/i18n'
+
 import type { TokenResponse } from './types'
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api/v1'
@@ -79,21 +81,21 @@ api.interceptors.response.use(
 )
 
 /** Extract a human readable message from FastAPI error payloads. */
-export function getErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
+export function getErrorMessage(error: unknown, fallback = t('Something went wrong. Please try again.')): string {
   if (axios.isAxiosError(error)) {
-    if (!error.response) return 'Cannot reach the server. Check your connection.'
+    if (!error.response) return t('Cannot reach the server. Check your connection.')
     const detail = (error.response.data as { detail?: unknown } | undefined)?.detail
-    if (typeof detail === 'string') return detail
+    if (typeof detail === 'string') return t(detail)
     if (Array.isArray(detail) && detail.length) {
       const first = detail[0] as { msg?: string; loc?: (string | number)[] }
       const field = first.loc?.filter((p) => p !== 'body').join('.')
-      const msg = (first.msg ?? fallback).replace(/^Value error, /, '')
+      const msg = t((first.msg ?? fallback).replace(/^Value error, /, ''))
       return field ? `${field}: ${msg}` : msg
     }
-    if (error.response.status === 429) return 'Too many attempts. Please wait and try again.'
+    if (error.response.status === 429) return t('Too many attempts. Please wait and try again.')
   }
-  if (error instanceof Error && error.message) return error.message
-  return fallback
+  if (error instanceof Error && error.message) return t(error.message)
+  return t(fallback)
 }
 
 /** Strip empty filters so they are not sent as `?search=`. */

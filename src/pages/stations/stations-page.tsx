@@ -25,6 +25,7 @@ import type { Station } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 import { StationFormDialog } from './station-form-dialog'
+import { t } from '@/i18n'
 
 const PAGE_SIZE = 20
 
@@ -44,7 +45,7 @@ export default function StationsPage() {
     if (!deleting) return
     try {
       await del.mutateAsync(deleting.id)
-      toast.success(`Base station ${deleting.name} deleted`)
+      toast.success(t('Base station {name} deleted', { name: deleting.name }))
       setDeleting(null)
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -56,8 +57,8 @@ export default function StationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Base stations"
-        description="Access points that receive label images over MQTT and send them to the displays by radio."
+        title={t('Base stations')}
+        description={t('Access points that receive label images over MQTT and send them to the displays by radio.')}
         actions={
           manage && (
             <Button
@@ -66,7 +67,7 @@ export default function StationsPage() {
                 setFormOpen(true)
               }}
             >
-              <PlusIcon /> Add station
+              <PlusIcon /> {t('Add station')}
             </Button>
           )
         }
@@ -74,17 +75,17 @@ export default function StationsPage() {
 
       <MqttStatusCard />
 
-      <SearchInput value={search} onChange={setSearch} placeholder="Search name or station ID…" />
+      <SearchInput value={search} onChange={setSearch} placeholder={t('Search name or station ID…')} />
 
       <Card className="overflow-hidden py-0">
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">Station</TableHead>
-              <TableHead className="hidden md:table-cell">Area</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="hidden sm:table-cell">Last seen</TableHead>
-              <TableHead className="text-right">Labels</TableHead>
+              <TableHead className="pl-4">{t('Station')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('Area')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead className="hidden sm:table-cell">{t('Last seen')}</TableHead>
+              <TableHead className="text-right">{t('Labels')}</TableHead>
               {manage && <TableHead className="w-12" />}
             </TableRow>
           </TableHeader>
@@ -96,11 +97,13 @@ export default function StationsPage() {
                 <TableCell colSpan={colCount}>
                   <EmptyState
                     icon={RadioTowerIcon}
-                    title={debouncedSearch ? 'No matching stations' : 'No base stations yet'}
+                    title={debouncedSearch ? t('No matching stations') : t('No base stations yet')}
                     description={
                       debouncedSearch
-                        ? 'Try a different search.'
-                        : 'Point your eStations at the MQTT broker. They appear here on their first heartbeat, or add one manually.'
+                        ? t('Try a different search.')
+                        : t(
+                            'Point your eStations at the MQTT broker. They appear here on their first heartbeat, or add one manually.',
+                          )
                     }
                   />
                 </TableCell>
@@ -123,7 +126,7 @@ export default function StationsPage() {
                     <OnlineBadge online={s.online} enabled={s.is_enabled} />
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground sm:table-cell">
-                    {s.last_seen_at ? timeAgo(s.last_seen_at) : 'Never'}
+                    {s.last_seen_at ? timeAgo(s.last_seen_at) : t('Never')}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{s.label_count}</TableCell>
                   {manage && (
@@ -135,7 +138,9 @@ export default function StationsPage() {
                           setFormOpen(true)
                         }}
                         onDelete={() => setDeleting(s)}
-                        extra={[{ label: 'Heartbeat details', icon: ActivityIcon, onSelect: () => setInspecting(s) }]}
+                        extra={[
+                          { label: t('Heartbeat details'), icon: ActivityIcon, onSelect: () => setInspecting(s) },
+                        ]}
                       />
                     </TableCell>
                   )}
@@ -161,8 +166,11 @@ export default function StationsPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete "${deleting?.name}"?`}
-        description={`Labels assigned to it (${deleting?.label_count ?? 0}) switch to automatic station selection. If the station is still online it will be registered again on its next heartbeat.`}
+        title={t('Delete "{name}"?', { name: deleting?.name ?? '' })}
+        description={t(
+          'Labels assigned to it ({label_count}) switch to automatic station selection. If the station is still online it will be registered again on its next heartbeat.',
+          { label_count: deleting?.label_count ?? 0 },
+        )}
         onConfirm={confirmDelete}
         loading={del.isPending}
       />
@@ -181,7 +189,7 @@ export default function StationsPage() {
             </pre>
             {inspecting?.last_message && (
               <p>
-                Last message ({formatDateTime(inspecting.last_message_at)}):{' '}
+                {t('Last message ({when}):', { when: formatDateTime(inspecting.last_message_at) })}{' '}
                 <code className="break-all">{inspecting.last_message}</code>
               </p>
             )}
@@ -210,10 +218,10 @@ function MqttStatusCard() {
           <div className="text-sm">
             <p className="font-medium">
               {ok
-                ? 'Connected to MQTT broker'
+                ? t('Connected to MQTT broker')
                 : data.worker_running
-                  ? 'Not connected to MQTT broker'
-                  : 'ESL worker is not running'}
+                  ? t('Not connected to MQTT broker')
+                  : t('ESL worker is not running')}
             </p>
             <p className="text-muted-foreground">
               <span className="font-mono">{data.broker}</span> · topics{' '}

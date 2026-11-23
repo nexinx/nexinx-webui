@@ -34,6 +34,7 @@ import { formatNumber, initials, timeAgo } from '@/lib/format'
 import { LABEL_STATUS_LABELS } from '@/lib/labels'
 import { canManage, isAdmin } from '@/lib/permissions'
 import type { LabelStatus } from '@/lib/types'
+import { t } from '@/i18n'
 
 function StatCard({
   title,
@@ -73,16 +74,18 @@ function StatCard({
   )
 }
 
-const statusConfig = {
-  value: { label: 'Labels' },
-  synced: { label: LABEL_STATUS_LABELS.synced, color: 'oklch(0.62 0.15 160)' },
-  pending: { label: LABEL_STATUS_LABELS.pending, color: 'oklch(0.65 0.14 240)' },
-  failed: { label: LABEL_STATUS_LABELS.failed, color: 'oklch(0.6 0.2 25)' },
-  unbound: { label: LABEL_STATUS_LABELS.unbound, color: 'oklch(0.7 0.02 250)' },
-} satisfies ChartConfig
+// Chart configs are built at render time so their labels follow the selected language.
+const statusConfig = () =>
+  ({
+    value: { label: t('Labels') },
+    synced: { label: t(LABEL_STATUS_LABELS.synced), color: 'oklch(0.62 0.15 160)' },
+    pending: { label: t(LABEL_STATUS_LABELS.pending), color: 'oklch(0.65 0.14 240)' },
+    failed: { label: t(LABEL_STATUS_LABELS.failed), color: 'oklch(0.6 0.2 25)' },
+    unbound: { label: t(LABEL_STATUS_LABELS.unbound), color: 'oklch(0.7 0.02 250)' },
+  }) satisfies ChartConfig
 
-const areaConfig = { value: { label: 'Racks', color: 'var(--chart-1)' } } satisfies ChartConfig
-const sizeConfig = { value: { label: 'Templates', color: 'var(--chart-4)' } } satisfies ChartConfig
+const areaConfig = () => ({ value: { label: t('Racks'), color: 'var(--chart-1)' } }) satisfies ChartConfig
+const sizeConfig = () => ({ value: { label: t('Templates'), color: 'var(--chart-4)' } }) satisfies ChartConfig
 
 const ACTION_COLORS: Record<string, string> = {
   create: 'bg-emerald-500',
@@ -109,9 +112,9 @@ export default function DashboardPage() {
     return (
       <EmptyState
         icon={ActivityIcon}
-        title="Couldn't load the dashboard"
-        description="Check your connection and try again."
-        action={<Button onClick={() => refetch()}>Retry</Button>}
+        title={t("Couldn't load the dashboard")}
+        description={t('Check your connection and try again.')}
+        action={<Button onClick={() => refetch()}>{t('Retry')}</Button>}
       />
     )
   }
@@ -119,19 +122,19 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Welcome back${firstName ? `, ${firstName}` : ''}`}
-        description="Overview of your ePaper display infrastructure."
+        title={firstName ? t('Welcome back, {name}', { name: firstName }) : t('Welcome back')}
+        description={t('Overview of your ePaper display infrastructure.')}
         actions={
           canManage(user) && (
             <>
               <Button variant="outline" asChild>
                 <Link to="/products">
-                  <PackageIcon /> Products
+                  <PackageIcon /> {t('Products')}
                 </Link>
               </Button>
               <Button asChild>
                 <Link to="/scan">
-                  <ScanLineIcon /> Scan & assign
+                  <ScanLineIcon /> {t('Scan & assign')}
                 </Link>
               </Button>
             </>
@@ -141,58 +144,64 @@ export default function DashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Labels"
+          title={t('Labels')}
           value={data?.total_labels}
           icon={TagsIcon}
           to="/labels"
-          hint={data ? `${formatNumber(data.bound_labels)} showing a product` : undefined}
+          hint={data ? t('{n} showing a product', { n: formatNumber(data.bound_labels) }) : undefined}
         />
         <StatCard
-          title="Products"
+          title={t('Products')}
           value={data?.total_products}
           icon={PackageIcon}
           to="/products"
-          hint="Items with prices"
+          hint={t('Items with prices')}
         />
         <StatCard
-          title="Base stations online"
+          title={t('Base stations online')}
           value={data?.online_stations}
           icon={RadioTowerIcon}
           to="/stations"
           hint={data ? `of ${formatNumber(data.total_stations)} registered` : undefined}
         />
         <StatCard
-          title="Updates in progress"
+          title={t('Updates in progress')}
           value={data?.pending_updates}
           icon={SendIcon}
           to="/updates"
-          hint={data ? `${formatNumber(data.failed_updates_24h)} failed in the last 24h` : undefined}
+          hint={
+            data
+              ? t('{failed_updates_24h} failed in the last 24h', {
+                  failed_updates_24h: formatNumber(data.failed_updates_24h),
+                })
+              : undefined
+          }
         />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard title="Areas" value={data?.total_areas} icon={MapPinnedIcon} to="/areas" />
+        <StatCard title={t('Areas')} value={data?.total_areas} icon={MapPinnedIcon} to="/areas" />
         <StatCard
-          title="Racks"
+          title={t('Racks')}
           value={data?.total_racks}
           icon={ServerIcon}
           to="/racks"
-          hint={data ? `${formatNumber(data.total_slots)} label slots` : undefined}
+          hint={data ? t('{total_slots} label slots', { total_slots: formatNumber(data.total_slots) }) : undefined}
         />
-        <StatCard title="Templates" value={data?.total_templates} icon={LayoutTemplateIcon} to="/templates" />
+        <StatCard title={t('Templates')} value={data?.total_templates} icon={LayoutTemplateIcon} to="/templates" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-7">
         <Card className="lg:col-span-4">
           <CardHeader>
-            <CardTitle>Racks by area</CardTitle>
-            <CardDescription>Top areas by number of racks</CardDescription>
+            <CardTitle>{t('Racks by area')}</CardTitle>
+            <CardDescription>{t('Top areas by number of racks')}</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <Skeleton className="h-64 w-full" />
             ) : data?.racks_by_area.length ? (
-              <ChartContainer config={areaConfig} className="h-64 w-full">
+              <ChartContainer config={areaConfig()} className="h-64 w-full">
                 <BarChart data={data.racks_by_area} margin={{ left: -20, right: 8 }}>
                   <CartesianGrid vertical={false} />
                   <XAxis
@@ -211,8 +220,8 @@ export default function DashboardPage() {
             ) : (
               <EmptyState
                 icon={MapPinnedIcon}
-                title="No areas yet"
-                description="Create an area to start adding racks."
+                title={t('No areas yet')}
+                description={t('Create an area to start adding racks.')}
               />
             )}
           </CardContent>
@@ -220,19 +229,19 @@ export default function DashboardPage() {
 
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle>Label status</CardTitle>
-            <CardDescription>Are the displays showing the latest data?</CardDescription>
+            <CardTitle>{t('Label status')}</CardTitle>
+            <CardDescription>{t('Are the displays showing the latest data?')}</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <Skeleton className="mx-auto size-56 rounded-full" />
             ) : totalLabels ? (
-              <ChartContainer config={statusConfig} className="mx-auto aspect-square h-64">
+              <ChartContainer config={statusConfig()} className="mx-auto aspect-square h-64">
                 <PieChart>
                   <ChartTooltip content={<ChartTooltipContent nameKey="label" hideLabel />} />
                   <Pie data={statusData} dataKey="value" nameKey="label" innerRadius={62} strokeWidth={4}>
                     {statusData.map((s) => (
-                      <Cell key={s.label} fill={statusConfig[s.label as LabelStatus].color} />
+                      <Cell key={s.label} fill={statusConfig()[s.label as LabelStatus].color} />
                     ))}
                     <Label
                       content={({ viewBox }) =>
@@ -255,8 +264,8 @@ export default function DashboardPage() {
             ) : (
               <EmptyState
                 icon={TagsIcon}
-                title="No labels yet"
-                description="Scan a product and a label to get started."
+                title={t('No labels yet')}
+                description={t('Scan a product and a label to get started.')}
               />
             )}
           </CardContent>
@@ -266,14 +275,14 @@ export default function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-7">
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle>Templates by display size</CardTitle>
-            <CardDescription>Panel diagonal in inches</CardDescription>
+            <CardTitle>{t('Templates by display size')}</CardTitle>
+            <CardDescription>{t('Panel diagonal in inches')}</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <Skeleton className="h-56 w-full" />
             ) : data?.templates_by_size.length ? (
-              <ChartContainer config={sizeConfig} className="h-56 w-full">
+              <ChartContainer config={sizeConfig()} className="h-56 w-full">
                 <BarChart data={data.templates_by_size} layout="vertical" margin={{ left: 0, right: 16 }}>
                   <CartesianGrid horizontal={false} />
                   <XAxis type="number" allowDecimals={false} hide />
@@ -283,7 +292,7 @@ export default function DashboardPage() {
                 </BarChart>
               </ChartContainer>
             ) : (
-              <EmptyState icon={LayoutTemplateIcon} title="No templates yet" />
+              <EmptyState icon={LayoutTemplateIcon} title={t('No templates yet')} />
             )}
           </CardContent>
         </Card>
@@ -291,13 +300,13 @@ export default function DashboardPage() {
         <Card className="lg:col-span-4">
           <CardHeader className="flex flex-row items-start justify-between">
             <div className="space-y-1.5">
-              <CardTitle>Recent activity</CardTitle>
-              <CardDescription>Latest changes across the platform</CardDescription>
+              <CardTitle>{t('Recent activity')}</CardTitle>
+              <CardDescription>{t('Latest changes across the platform')}</CardDescription>
             </div>
             {isAdmin(user) && (
               <Button variant="ghost" size="sm" asChild>
                 <Link to="/users">
-                  <UsersIcon /> Users
+                  <UsersIcon /> {t('Users')}
                 </Link>
               </Button>
             )}
@@ -333,7 +342,7 @@ export default function DashboardPage() {
                 ))}
               </ul>
             ) : (
-              <EmptyState icon={ActivityIcon} title="No activity yet" />
+              <EmptyState icon={ActivityIcon} title={t('No activity yet')} />
             )}
           </CardContent>
         </Card>

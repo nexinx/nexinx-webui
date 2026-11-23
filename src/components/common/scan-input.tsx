@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
 import { CameraScanner } from './camera-scanner'
+import { t } from '@/i18n'
 
 /**
  * Input for barcode scanners. Handheld USB/Bluetooth scanners "type" the code and press Enter,
@@ -58,7 +59,7 @@ export const ScanInput = forwardRef<
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={placeholder}
+          placeholder={placeholder && t(placeholder)}
           disabled={disabled}
           autoFocus={autoFocus}
           autoComplete="off"
@@ -75,15 +76,15 @@ export const ScanInput = forwardRef<
         className="h-11"
         onClick={() => setCameraOpen(true)}
         disabled={disabled}
-        aria-label="Scan with camera"
+        aria-label={t('Scan with camera')}
       >
         <CameraIcon />
-        <span className="hidden sm:inline">Camera</span>
+        <span className="hidden sm:inline">{t('Camera')}</span>
       </Button>
       <CameraScanner
         open={cameraOpen}
         onOpenChange={setCameraOpen}
-        title={cameraTitle}
+        title={cameraTitle && t(cameraTitle)}
         onDetected={(code) => {
           onChange(code)
           submit(code)

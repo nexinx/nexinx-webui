@@ -17,6 +17,7 @@ import { getErrorMessage } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { defaultSchedule, scheduleToIso, type ScheduleValue } from '@/lib/schedule'
 import type { ImportResult } from '@/lib/types'
+import { t } from '@/i18n'
 
 const SAMPLE_CSV =
   'sku,name,price,barcode,old_price,currency,unit,unit_price,category,origin,promo,url,description\n' +
@@ -51,7 +52,7 @@ function ImportForm({ onClose }: { onClose: () => void }) {
   }
 
   const submit = async () => {
-    if (!file) return setError('Choose a CSV file')
+    if (!file) return setError(t('Choose a CSV file'))
     setError(null)
     let applyAt: string | null
     try {
@@ -65,8 +66,11 @@ function ImportForm({ onClose }: { onClose: () => void }) {
       setResult(res)
       toast.success(
         res.scheduled
-          ? `Import done: ${res.scheduled} change(s) scheduled for ${formatDateTime(applyAt)}`
-          : `Import done: ${res.created} created, ${res.updated} updated`,
+          ? t('Import done: {scheduled} change(s) scheduled for {applyAt}', {
+              scheduled: res.scheduled,
+              applyAt: formatDateTime(applyAt),
+            })
+          : t('Import done: {created} created, {updated} updated', { created: res.created, updated: res.updated }),
       )
     } catch (err) {
       setError(getErrorMessage(err))
@@ -76,7 +80,7 @@ function ImportForm({ onClose }: { onClose: () => void }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Import products</DialogTitle>
+        <DialogTitle>{t('Import products')}</DialogTitle>
         <DialogDescription>
           CSV with the columns <code>sku</code>, <code>name</code> and <code>price</code> (others optional). Rows are
           matched by SKU: existing products are updated and their labels re-sent.
@@ -92,7 +96,7 @@ function ImportForm({ onClose }: { onClose: () => void }) {
         {file ? (
           <span className="font-medium text-foreground">{file.name}</span>
         ) : (
-          'Click to choose a .csv file (max 5 MB)'
+          t('Click to choose a .csv file (max 5 MB)')
         )}
       </button>
       <input
@@ -106,22 +110,22 @@ function ImportForm({ onClose }: { onClose: () => void }) {
         }}
       />
       <button type="button" onClick={downloadSample} className="text-left text-sm underline underline-offset-4">
-        Download a template CSV
+        {t('Download a template CSV')}
       </button>
 
       <div className="grid gap-2">
-        <p className="text-sm font-medium">When should changed prices go live?</p>
+        <p className="text-sm font-medium">{t('When should changed prices go live?')}</p>
         <SchedulePicker
           id="import-when"
           value={when}
           onChange={setWhen}
-          nowLabel="Now"
-          laterLabel="Schedule"
+          nowLabel={t('Now')}
+          laterLabel={t('Schedule')}
           error={whenError}
         />
         {when.mode === 'later' && (
           <p className="text-xs text-muted-foreground">
-            New products are created right away. Changes to existing products wait until the chosen time.
+            {t('New products are created right away. Changes to existing products wait until the chosen time.')}
           </p>
         )}
       </div>
@@ -129,14 +133,14 @@ function ImportForm({ onClose }: { onClose: () => void }) {
       {result && (
         <div className="space-y-2 rounded-lg bg-muted/40 p-3 text-sm">
           <p>
-            <strong>{result.created}</strong> created, <strong>{result.updated}</strong> updated,{' '}
-            <strong>{result.unchanged}</strong> unchanged
-            {result.scheduled > 0 && (
-              <>
-                , <strong>{result.scheduled}</strong> scheduled
-              </>
-            )}{' '}
-            · <strong>{result.labels_queued}</strong> label update(s) queued
+            {t('{created} created, {updated} updated, {unchanged} unchanged', {
+              created: result.created,
+              updated: result.updated,
+              unchanged: result.unchanged,
+            })}
+            {result.scheduled > 0 && `, ${t('{n} scheduled', { n: result.scheduled })}`}
+            {' · '}
+            {t('{n} label update(s) queued', { n: result.labels_queued })}
           </p>
           {result.errors.length > 0 && (
             <ul className="max-h-32 list-disc overflow-y-auto pl-5 text-destructive">
@@ -155,7 +159,7 @@ function ImportForm({ onClose }: { onClose: () => void }) {
 
       <DialogFooter>
         <Button variant="outline" onClick={() => onClose()} disabled={importer.isPending}>
-          {result ? 'Done' : 'Cancel'}
+          {result ? t('Done') : t('Cancel')}
         </Button>
         <Button onClick={submit} disabled={!file || importer.isPending}>
           {importer.isPending && <Loader2Icon className="animate-spin" />}

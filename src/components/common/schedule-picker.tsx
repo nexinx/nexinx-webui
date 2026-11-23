@@ -5,14 +5,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SCHEDULE_PRESETS, toLocalInput, type ScheduleValue } from '@/lib/schedule'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
 
 /** "Apply now" or "Apply later at …" control for changes that update labels. */
 export function SchedulePicker({
   id,
   value,
   onChange,
-  nowLabel = 'Now',
-  laterLabel = 'Later',
+  nowLabel = t('Now'),
+  laterLabel = t('Later'),
   error,
   className,
 }: {
@@ -28,7 +29,7 @@ export function SchedulePicker({
   const presets = SCHEDULE_PRESETS.filter((p) => p.get().getTime() > now + 60_000)
   return (
     <div className={cn('grid gap-2', className)}>
-      <div role="radiogroup" aria-label="When" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+      <div role="radiogroup" aria-label={t('When')} className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
         {(
           [
             ['now', nowLabel, ZapIcon],
@@ -47,7 +48,7 @@ export function SchedulePicker({
             )}
           >
             <Icon className="size-4" />
-            {text}
+            {t(text)}
           </button>
         ))}
       </div>
@@ -72,7 +73,7 @@ export function SchedulePicker({
                   variant={value.at === v ? 'secondary' : 'outline'}
                   onClick={() => onChange({ mode: 'later', at: v })}
                 >
-                  {p.label}
+                  {t(p.label)}
                 </Button>
               )
             })}

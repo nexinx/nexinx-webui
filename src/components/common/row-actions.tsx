@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { t } from '@/i18n'
 
 export interface ExtraAction {
   label: string
@@ -29,26 +30,26 @@ export function RowActions({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${label}`}>
+        <Button variant="ghost" size="icon-sm" aria-label={t('Actions for {name}', { name: label })}>
           <MoreHorizontalIcon />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-40">
         {onEdit && (
           <DropdownMenuItem onSelect={onEdit}>
-            <PencilIcon /> Edit
+            <PencilIcon /> {t('Edit')}
           </DropdownMenuItem>
         )}
         {extra.map((a) => (
           <DropdownMenuItem key={a.label} onSelect={a.onSelect}>
-            <a.icon /> {a.label}
+            <a.icon /> {t(a.label)}
           </DropdownMenuItem>
         ))}
         {onDelete && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-              <Trash2Icon /> Delete
+              <Trash2Icon /> {t('Delete')}
             </DropdownMenuItem>
           </>
         )}

@@ -20,6 +20,7 @@ import { getErrorMessage } from '@/lib/api'
 import type { Label, Product } from '@/lib/types'
 
 import { ProductPicker } from './product-picker'
+import { t } from '@/i18n'
 
 const AUTO = 'auto'
 const NONE = 'none'
@@ -73,7 +74,7 @@ function BindForm({
 
   const submit = async () => {
     if (!product) {
-      setError('Choose a product')
+      setError(t('Choose a product'))
       return
     }
     try {
@@ -99,27 +100,27 @@ function BindForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Assign product</DialogTitle>
+        <DialogTitle>{t('Assign product')}</DialogTitle>
         <DialogDescription>
           Label <span className="font-mono">{label.tag_id}</span> · {label.size}" display
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-4">
-        <Field label="Product" htmlFor="bind-product">
+        <Field label={t('Product')} htmlFor="bind-product">
           <ProductPicker id="bind-product" value={product} onChange={setProduct} invalid={!product && !!error} />
         </Field>
 
         <Field
-          label="Template"
+          label={t('Template')}
           htmlFor="bind-template"
-          hint={fitting.length ? undefined : `No active template for ${label.size}" displays yet`}
+          hint={fitting.length ? undefined : t('No active template for {size}" displays yet', { size: label.size })}
         >
           <Select value={templateId} onValueChange={setTemplateId}>
             <SelectTrigger id="bind-template" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={AUTO}>Automatic (rack default or newest for this size)</SelectItem>
+              <SelectItem value={AUTO}>{t('Automatic (rack default or newest for this size)')}</SelectItem>
               {fitting.map((t) => (
                 <SelectItem key={t.id} value={t.id}>
                   {t.name} · {t.color_mode.toUpperCase()}
@@ -130,7 +131,7 @@ function BindForm({
         </Field>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Rack" htmlFor="bind-rack">
+          <Field label={t('Rack')} htmlFor="bind-rack">
             <Select
               value={rackId}
               onValueChange={(v) => {
@@ -145,7 +146,7 @@ function BindForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>Not on a rack</SelectItem>
+                <SelectItem value={NONE}>{t('Not on a rack')}</SelectItem>
                 {racks.data?.map((r) => (
                   <SelectItem key={r.id} value={r.id}>
                     {r.code} · {r.name}
@@ -154,7 +155,7 @@ function BindForm({
               </SelectContent>
             </Select>
           </Field>
-          <Field label={`Level${rack ? ` (1–${rack.levels})` : ''}`} htmlFor="bind-level">
+          <Field label={`${t('Level')}${rack ? ` (1–${rack.levels})` : ''}`} htmlFor="bind-level">
             <Input
               id="bind-level"
               type="number"
@@ -165,7 +166,7 @@ function BindForm({
               disabled={!rack}
             />
           </Field>
-          <Field label={`Slot${rack ? ` (1–${rack.slots_per_level})` : ''}`} htmlFor="bind-slot">
+          <Field label={`${t('Slot')}${rack ? ` (1–${rack.slots_per_level})` : ''}`} htmlFor="bind-slot">
             <Input
               id="bind-slot"
               type="number"
@@ -180,7 +181,7 @@ function BindForm({
 
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={push} onCheckedChange={(v) => setPush(v === true)} />
-          Send to the label now
+          {t('Send to the label now')}
         </label>
         {error && (
           <p role="alert" className="text-sm text-destructive">

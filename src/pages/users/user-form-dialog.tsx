@@ -25,10 +25,11 @@ import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/lib/permissions'
 import type { User, UserRole } from '@/lib/types'
 import { passwordSchema } from '@/lib/validation'
 import { PasswordInput } from '@/pages/auth/password-input'
+import { t, tk } from '@/i18n'
 
 const base = {
-  full_name: z.string().trim().min(2, 'Enter a full name').max(120),
-  email: z.email('Enter a valid email address'),
+  full_name: z.string().trim().min(2, tk('Enter a full name')).max(120),
+  email: z.email(tk('Enter a valid email address')),
   role: z.enum(['admin', 'manager', 'viewer']),
   is_active: z.boolean(),
 }
@@ -85,10 +86,10 @@ export function UserFormDialog({
             ...(values.password ? { password: values.password } : {}),
           },
         })
-        toast.success('User updated')
+        toast.success(t('User updated'))
       } else {
         await create.mutateAsync(values)
-        toast.success('User created')
+        toast.success(t('User created'))
       }
       onOpenChange(false)
     } catch (err) {
@@ -102,13 +103,13 @@ export function UserFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editing ? 'Edit user' : 'Create user'}</DialogTitle>
+          <DialogTitle>{editing ? t('Edit user') : t('Create user')}</DialogTitle>
         </DialogHeader>
         <form id="user-form" onSubmit={onSubmit} className="grid gap-4" noValidate>
-          <Field label="Full name" htmlFor="user-name" error={errors.full_name?.message}>
+          <Field label={t('Full name')} htmlFor="user-name" error={errors.full_name?.message}>
             <Input id="user-name" aria-invalid={!!errors.full_name} {...register('full_name')} />
           </Field>
-          <Field label="Email" htmlFor="user-email" error={errors.email?.message}>
+          <Field label={t('Email')} htmlFor="user-email" error={errors.email?.message}>
             <Input
               id="user-email"
               type="email"
@@ -118,14 +119,18 @@ export function UserFormDialog({
             />
           </Field>
           <Field
-            label={editing ? 'New password' : 'Password'}
+            label={editing ? t('New password') : t('Password')}
             htmlFor="user-password"
             error={errors.password?.message}
-            hint={editing ? 'Leave blank to keep the current password. Resetting signs the user out.' : undefined}
+            hint={editing ? t('Leave blank to keep the current password. Resetting signs the user out.') : undefined}
           >
             <PasswordInput id="user-password" autoComplete="new-password" {...register('password')} />
           </Field>
-          <Field label="Role" htmlFor="user-role" hint={isSelf ? 'You cannot change your own role.' : undefined}>
+          <Field
+            label={t('Role')}
+            htmlFor="user-role"
+            hint={isSelf ? t('You cannot change your own role.') : undefined}
+          >
             <Controller
               control={control}
               name="role"
@@ -137,8 +142,8 @@ export function UserFormDialog({
                   <SelectContent>
                     {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
                       <SelectItem key={r} value={r}>
-                        <span className="font-medium">{ROLE_LABELS[r]}</span>
-                        <span className="text-muted-foreground">— {ROLE_DESCRIPTIONS[r]}</span>
+                        <span className="font-medium">{t(ROLE_LABELS[r])}</span>
+                        <span className="text-muted-foreground">— {t(ROLE_DESCRIPTIONS[r])}</span>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -152,14 +157,14 @@ export function UserFormDialog({
             render={({ field }) => (
               <div className="flex items-center justify-between rounded-lg border p-3">
                 <div>
-                  <p className="text-sm font-medium">Active</p>
-                  <p className="text-xs text-muted-foreground">Inactive users cannot sign in.</p>
+                  <p className="text-sm font-medium">{t('Active')}</p>
+                  <p className="text-xs text-muted-foreground">{t('Inactive users cannot sign in.')}</p>
                 </div>
                 <Switch
                   checked={field.value}
                   onCheckedChange={field.onChange}
                   disabled={isSelf}
-                  aria-label="User active"
+                  aria-label={t('User active')}
                 />
               </div>
             )}
@@ -171,7 +176,7 @@ export function UserFormDialog({
           </Button>
           <Button type="submit" form="user-form" disabled={isSubmitting}>
             {isSubmitting && <Loader2Icon className="animate-spin" />}
-            {editing ? 'Save changes' : 'Create user'}
+            {editing ? t('Save changes') : t('Create user')}
           </Button>
         </DialogFooter>
       </DialogContent>

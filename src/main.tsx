@@ -12,6 +12,7 @@ import { ErrorBoundary } from '@/components/layout/error-boundary'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/hooks/use-auth'
+import { I18nProvider, loadLanguage, savedLang } from '@/i18n'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,6 +29,9 @@ const queryClient = new QueryClient({
   },
 })
 
+// Load the saved language first (English is built in; others are a small lazy chunk).
+await loadLanguage(savedLang())
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
@@ -36,7 +40,9 @@ createRoot(document.getElementById('root')!).render(
           <BrowserRouter>
             <AuthProvider>
               <TooltipProvider delayDuration={200}>
-                <App />
+                <I18nProvider>
+                  <App />
+                </I18nProvider>
               </TooltipProvider>
             </AuthProvider>
           </BrowserRouter>

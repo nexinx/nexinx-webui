@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { stationsApi, useOptions } from '@/features/resources'
 import { getErrorMessage } from '@/lib/api'
 import type { Station } from '@/lib/types'
+import { t } from '@/i18n'
 
 const NONE = 'none'
 
@@ -55,8 +56,8 @@ function StationForm({ station, onClose }: { station: Station | null; onClose: (
 
   const save = async () => {
     if (!station && !/^[A-Za-z0-9_-]{1,64}$/.test(code.trim()))
-      return setError('Enter the station ID, e.g. 028134E3C02B')
-    if (!name.trim()) return setError('Name is required')
+      return setError(t('Enter the station ID, e.g. 028134E3C02B'))
+    if (!name.trim()) return setError(t('Name is required'))
     const data = {
       name: name.trim(),
       area_id: areaId === NONE ? null : areaId,
@@ -66,7 +67,7 @@ function StationForm({ station, onClose }: { station: Station | null; onClose: (
     try {
       if (station) await update.mutateAsync({ id: station.id, data })
       else await create.mutateAsync({ ...data, code: code.trim() })
-      toast.success(station ? 'Base station saved' : 'Base station added')
+      toast.success(station ? t('Base station saved') : t('Base station added'))
       onClose()
     } catch (err) {
       setError(getErrorMessage(err))
@@ -76,14 +77,14 @@ function StationForm({ station, onClose }: { station: Station | null; onClose: (
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{station ? 'Edit base station' : 'Add base station'}</DialogTitle>
+        <DialogTitle>{station ? t('Edit base station') : t('Add base station')}</DialogTitle>
         <DialogDescription>
-          Stations also appear here automatically when they first connect to the MQTT broker.
+          {t('Stations also appear here automatically when they first connect to the MQTT broker.')}
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Station ID" htmlFor="st-code" hint="As used in MQTT topics">
+          <Field label={t('Station ID')} htmlFor="st-code" hint={t('As used in MQTT topics')}>
             <Input
               id="st-code"
               value={station?.code ?? code}
@@ -93,17 +94,26 @@ function StationForm({ station, onClose }: { station: Station | null; onClose: (
               placeholder="028134E3C02B"
             />
           </Field>
-          <Field label="Name" htmlFor="st-name">
-            <Input id="st-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Front of store" />
+          <Field label={t('Name')} htmlFor="st-name">
+            <Input
+              id="st-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('Front of store')}
+            />
           </Field>
         </div>
-        <Field label="Area" htmlFor="st-area" hint="Labels on racks in this area use this station automatically">
+        <Field
+          label={t('Area')}
+          htmlFor="st-area"
+          hint={t('Labels on racks in this area use this station automatically')}
+        >
           <Select value={areaId} onValueChange={setAreaId}>
             <SelectTrigger id="st-area" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>No area</SelectItem>
+              <SelectItem value={NONE}>{t('No area')}</SelectItem>
               {areas.data?.map((a) => (
                 <SelectItem key={a.id} value={a.id}>
                   {a.name}
@@ -114,12 +124,12 @@ function StationForm({ station, onClose }: { station: Station | null; onClose: (
         </Field>
         <label className="flex items-center justify-between gap-4 rounded-lg border p-3 text-sm">
           <span>
-            <span className="font-medium">Enabled</span>
-            <span className="block text-muted-foreground">Disabled stations receive no label updates.</span>
+            <span className="font-medium">{t('Enabled')}</span>
+            <span className="block text-muted-foreground">{t('Disabled stations receive no label updates.')}</span>
           </span>
           <Switch checked={enabled} onCheckedChange={setEnabled} />
         </label>
-        <Field label="Notes" htmlFor="st-notes" hint="Optional">
+        <Field label={t('Notes')} htmlFor="st-notes" hint={t('Optional')}>
           <Textarea id="st-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
         {error && (
@@ -134,7 +144,7 @@ function StationForm({ station, onClose }: { station: Station | null; onClose: (
         </Button>
         <Button onClick={save} disabled={busy}>
           {busy && <Loader2Icon className="animate-spin" />}
-          {station ? 'Save changes' : 'Add station'}
+          {station ? t('Save changes') : t('Add station')}
         </Button>
       </DialogFooter>
     </>

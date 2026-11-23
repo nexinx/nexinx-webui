@@ -13,6 +13,7 @@ import { formatDateTime, formatLocation, formatPrice, timeAgo } from '@/lib/form
 import { JOB_REASON_LABELS } from '@/lib/labels'
 import type { Label } from '@/lib/types'
 import { COLOR_MODE_LABELS } from '@/pages/templates/ink'
+import { t } from '@/i18n'
 
 export function LabelDetailsSheet({
   labelId,
@@ -39,7 +40,7 @@ export function LabelDetailsSheet({
     if (!label) return
     try {
       await push.mutateAsync(label.id)
-      toast.success('Update queued')
+      toast.success(t('Update queued'))
     } catch (err) {
       toast.error(getErrorMessage(err))
     }
@@ -61,7 +62,7 @@ export function LabelDetailsSheet({
         <SheetHeader>
           <SheetTitle className="font-mono">{label?.tag_id ?? 'Label'}</SheetTitle>
           <SheetDescription>
-            {label ? `${label.size}" · ${COLOR_MODE_LABELS[label.color_mode]}` : 'Loading…'}
+            {label ? `${label.size}" · ${t(COLOR_MODE_LABELS[label.color_mode])}` : t('Loading…')}
           </SheetDescription>
         </SheetHeader>
 
@@ -76,7 +77,7 @@ export function LabelDetailsSheet({
               {preview.data ? (
                 <img
                   src={preview.data}
-                  alt={`What label ${label.tag_id} shows`}
+                  alt={t('What label {tag_id} shows', { tag_id: label.tag_id })}
                   className="max-h-64 w-full rounded-sm object-contain [image-rendering:pixelated]"
                 />
               ) : preview.isError ? (
@@ -92,7 +93,9 @@ export function LabelDetailsSheet({
             <div className="flex items-center justify-between">
               <LabelStatusBadge status={label.status} />
               <span className="text-xs text-muted-foreground">
-                {label.last_synced_at ? `Last delivered ${timeAgo(label.last_synced_at)}` : 'Never delivered'}
+                {label.last_synced_at
+                  ? t('Last delivered {last_synced_at}', { last_synced_at: timeAgo(label.last_synced_at) })
+                  : t('Never delivered')}
               </span>
             </div>
             {label.last_error && (
@@ -102,22 +105,22 @@ export function LabelDetailsSheet({
             {manage && (
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="outline" onClick={() => onAssign(label)}>
-                  <PackageIcon /> {label.product ? 'Change product' : 'Assign product'}
+                  <PackageIcon /> {label.product ? t('Change product') : t('Assign product')}
                 </Button>
                 <Button variant="outline" onClick={doPush} disabled={push.isPending}>
                   {push.isPending ? <Loader2Icon className="animate-spin" /> : <SendIcon />} Send again
                 </Button>
                 <Button variant="outline" onClick={() => onEdit(label)}>
-                  <PencilIcon /> Edit
+                  <PencilIcon /> {t('Edit')}
                 </Button>
                 <Button variant="outline" onClick={doUnbind} disabled={!label.product || unbind.isPending}>
-                  <UnlinkIcon /> Unassign
+                  <UnlinkIcon /> {t('Unassign')}
                 </Button>
               </div>
             )}
 
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <Row term="Product">
+              <Row term={t('Product')}>
                 {label.product ? (
                   <>
                     {label.product.name}{' '}
@@ -126,38 +129,38 @@ export function LabelDetailsSheet({
                     </span>
                   </>
                 ) : (
-                  <span className="text-muted-foreground">Not assigned</span>
+                  <span className="text-muted-foreground">{t('Not assigned')}</span>
                 )}
               </Row>
-              <Row term="Template">
-                {label.template?.name ?? <span className="text-muted-foreground">Automatic</span>}
+              <Row term={t('Template')}>
+                {label.template?.name ?? <span className="text-muted-foreground">{t('Automatic')}</span>}
               </Row>
-              <Row term="Location">{formatLocation(label)}</Row>
-              <Row term="Base station">
+              <Row term={t('Location')}>{formatLocation(label)}</Row>
+              <Row term={t('Base station')}>
                 {label.station ? (
                   `${label.station.name} (${label.station.code})`
                 ) : (
-                  <span className="text-muted-foreground">Automatic</span>
+                  <span className="text-muted-foreground">{t('Automatic')}</span>
                 )}
               </Row>
-              {label.battery !== null && <Row term="Battery">{label.battery}%</Row>}
-              <Row term="Last sent">{formatDateTime(label.last_pushed_at)}</Row>
-              <Row term="Registered">{formatDateTime(label.created_at)}</Row>
-              {label.notes && <Row term="Notes">{label.notes}</Row>}
+              {label.battery !== null && <Row term={t('Battery')}>{label.battery}%</Row>}
+              <Row term={t('Last sent')}>{formatDateTime(label.last_pushed_at)}</Row>
+              <Row term={t('Registered')}>{formatDateTime(label.created_at)}</Row>
+              {label.notes && <Row term={t('Notes')}>{label.notes}</Row>}
             </dl>
 
             <Separator />
             <div>
-              <h3 className="mb-2 text-sm font-medium">Update history</h3>
+              <h3 className="mb-2 text-sm font-medium">{t('Update history')}</h3>
               {!jobs.data?.length ? (
-                <p className="text-sm text-muted-foreground">No updates yet.</p>
+                <p className="text-sm text-muted-foreground">{t('No updates yet.')}</p>
               ) : (
                 <ul className="divide-y text-sm">
                   {jobs.data.map((j) => (
                     <li key={j.id} className="space-y-1 py-2">
                       <div className="flex items-center justify-between gap-2">
                         <span>
-                          {JOB_REASON_LABELS[j.reason] ?? j.reason}
+                          {t(JOB_REASON_LABELS[j.reason]) ?? j.reason}
                           {j.attempts > 1 && <span className="text-muted-foreground"> · {j.attempts} attempts</span>}
                         </span>
                         <JobStatusBadge status={j.status} />
@@ -183,7 +186,7 @@ export function LabelDetailsSheet({
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
     <>
-      <dt className="text-muted-foreground">{term}</dt>
+      <dt className="text-muted-foreground">{t(term)}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </>
   )

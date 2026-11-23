@@ -20,6 +20,7 @@ import { LABEL_SIZES } from '@/lib/labels'
 import { loadPref } from '@/lib/storage'
 import type { ColorMode, LabelImportResult } from '@/lib/types'
 import { COLOR_MODE_LABELS } from '@/pages/templates/ink'
+import { t } from '@/i18n'
 
 const AUTO = 'auto'
 
@@ -62,7 +63,7 @@ function ImportForm({ onClose }: { onClose: () => void }) {
   }
 
   const submit = async () => {
-    if (!file) return setError('Choose a CSV file')
+    if (!file) return setError(t('Choose a CSV file'))
     setError(null)
     try {
       const res = await importer.mutateAsync({
@@ -73,7 +74,9 @@ function ImportForm({ onClose }: { onClose: () => void }) {
         push,
       })
       setResult(res)
-      toast.success(`Import done: ${res.created} new, ${res.assigned} assigned`)
+      toast.success(
+        t('Import done: {created} new, {assigned} assigned', { created: res.created, assigned: res.assigned }),
+      )
     } catch (err) {
       setError(getErrorMessage(err))
     }
@@ -82,7 +85,7 @@ function ImportForm({ onClose }: { onClose: () => void }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Import labels</DialogTitle>
+        <DialogTitle>{t('Import labels')}</DialogTitle>
         <DialogDescription>
           Register many labels at once and, optionally, assign products and rack slots. Only <code>tag_id</code> is
           required; other columns: <code>size</code>, <code>color</code>, <code>product</code> (SKU or barcode),{' '}
@@ -100,7 +103,7 @@ function ImportForm({ onClose }: { onClose: () => void }) {
         {file ? (
           <span className="font-medium text-foreground">{file.name}</span>
         ) : (
-          'Click to choose a .csv file (max 5 MB)'
+          t('Click to choose a .csv file (max 5 MB)')
         )}
       </button>
       <input
@@ -114,11 +117,11 @@ function ImportForm({ onClose }: { onClose: () => void }) {
         }}
       />
       <button type="button" onClick={downloadSample} className="text-left text-sm underline underline-offset-4">
-        Download a template CSV
+        {t('Download a template CSV')}
       </button>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Size for new labels" htmlFor="li-size">
+        <Field label={t('Size for new labels')} htmlFor="li-size">
           <Select value={size} onValueChange={setSize}>
             <SelectTrigger id="li-size" className="w-full">
               <SelectValue />
@@ -132,7 +135,7 @@ function ImportForm({ onClose }: { onClose: () => void }) {
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Colours" htmlFor="li-color">
+        <Field label={t('Colours')} htmlFor="li-color">
           <Select value={colorMode} onValueChange={(v) => setColorMode(v as ColorMode)}>
             <SelectTrigger id="li-color" className="w-full">
               <SelectValue />
@@ -140,19 +143,19 @@ function ImportForm({ onClose }: { onClose: () => void }) {
             <SelectContent>
               {(Object.keys(COLOR_MODE_LABELS) as ColorMode[]).map((c) => (
                 <SelectItem key={c} value={c}>
-                  {COLOR_MODE_LABELS[c]}
+                  {t(COLOR_MODE_LABELS[c])}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Base station" htmlFor="li-station">
+        <Field label={t('Base station')} htmlFor="li-station">
           <Select value={stationId} onValueChange={setStationId}>
             <SelectTrigger id="li-station" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={AUTO}>Automatic</SelectItem>
+              <SelectItem value={AUTO}>{t('Automatic')}</SelectItem>
               {stations.data?.map((s) => (
                 <SelectItem key={s.id} value={s.id}>
                   {s.name}
@@ -162,19 +165,26 @@ function ImportForm({ onClose }: { onClose: () => void }) {
           </Select>
         </Field>
       </div>
-      <p className="-mt-2 text-xs text-muted-foreground">Used for rows that leave these columns empty.</p>
+      <p className="-mt-2 text-xs text-muted-foreground">{t('Used for rows that leave these columns empty.')}</p>
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={push} onCheckedChange={(v) => setPush(v === true)} />
-        Send the product image to assigned labels right away
+        {t('Send the product image to assigned labels right away')}
       </label>
 
       {result && (
         <div className="space-y-2 rounded-lg bg-muted/40 p-3 text-sm">
           <p>
-            <strong>{result.created}</strong> new, <strong>{result.updated}</strong> updated,{' '}
-            <strong>{result.unchanged}</strong> unchanged · <strong>{result.assigned}</strong> assigned to a product ·{' '}
-            <strong>{result.labels_queued}</strong> label update(s) queued
+            {t(
+              '{created} new, {updated} updated, {unchanged} unchanged · {assigned} assigned to a product · {queued} label update(s) queued',
+              {
+                created: result.created,
+                updated: result.updated,
+                unchanged: result.unchanged,
+                assigned: result.assigned,
+                queued: result.labels_queued,
+              },
+            )}
           </p>
           {result.errors.length > 0 && (
             <ul className="max-h-36 list-disc overflow-y-auto pl-5 text-destructive">
@@ -193,7 +203,7 @@ function ImportForm({ onClose }: { onClose: () => void }) {
 
       <DialogFooter>
         <Button variant="outline" onClick={onClose} disabled={importer.isPending}>
-          {result ? 'Done' : 'Cancel'}
+          {result ? t('Done') : t('Cancel')}
         </Button>
         <Button onClick={submit} disabled={!file || importer.isPending}>
           {importer.isPending && <Loader2Icon className="animate-spin" />}

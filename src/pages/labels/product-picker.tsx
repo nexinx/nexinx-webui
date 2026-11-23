@@ -7,6 +7,7 @@ import { useDebounce } from '@/hooks/use-debounce'
 import { formatPrice } from '@/lib/format'
 import type { Product } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
 
 /** Search-as-you-type product list (name, SKU or barcode). */
 export function ProductPicker({
@@ -32,7 +33,7 @@ export function ProductPicker({
           id={id}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name, SKU or barcode…"
+          placeholder={t('Search name, SKU or barcode…')}
           className="border-0 pl-9 shadow-none focus-visible:ring-0"
           autoComplete="off"
         />
@@ -40,7 +41,7 @@ export function ProductPicker({
           <Loader2Icon className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
         )}
       </div>
-      <ul className="max-h-56 overflow-y-auto p-1" role="listbox" aria-label="Products">
+      <ul className="max-h-56 overflow-y-auto p-1" role="listbox" aria-label={t('Products')}>
         {data?.items.map((p) => {
           const selected = value?.id === p.id
           return (
@@ -69,7 +70,7 @@ export function ProductPicker({
           )
         })}
         {data && !data.items.length && (
-          <li className="px-2 py-6 text-center text-sm text-muted-foreground">No products found</li>
+          <li className="px-2 py-6 text-center text-sm text-muted-foreground">{t('No products found')}</li>
         )}
       </ul>
       {value && !data?.items.some((p) => p.id === value.id) && (

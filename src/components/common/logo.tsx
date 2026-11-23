@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
 
 /** Product mark: a stylised ePaper label. */
 export function Logo({ className, showText = true }: { className?: string; showText?: boolean }) {
@@ -13,8 +14,8 @@ export function Logo({ className, showText = true }: { className?: string; showT
       </div>
       {showText && (
         <div className="grid leading-tight">
-          <span className="text-sm font-semibold">Nexinx</span>
-          <span className="text-xs text-muted-foreground">ePaper Platform</span>
+          <span className="text-sm font-semibold">{t('Nexinx')}</span>
+          <span className="text-xs text-muted-foreground">{t('ePaper Platform')}</span>
         </div>
       )}
     </div>

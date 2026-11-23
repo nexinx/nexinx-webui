@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { t } from '@/i18n'
 
 interface State {
   error: Error | null
@@ -20,17 +21,20 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     if (!this.state.error) return this.props.children
     return (
       <div className="flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center">
-        <h1 className="text-xl font-semibold">Something went wrong</h1>
+        <h1 className="text-xl font-semibold">{t('Something went wrong')}</h1>
         <p className="max-w-md text-sm text-muted-foreground">
-          An unexpected error occurred. Reloading the page usually fixes it. If it keeps happening, contact your
-          administrator.
+          {t(
+            t(
+              'An unexpected error occurred. Reloading the page usually fixes it. If it keeps happening, contact your administrator.',
+            ),
+          )}
         </p>
         <button
           type="button"
           onClick={() => window.location.assign('/dashboard')}
           className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
         >
-          Reload
+          {t('Reload')}
         </button>
       </div>
     )

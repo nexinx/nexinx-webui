@@ -23,6 +23,7 @@ import { canManage } from '@/lib/permissions'
 import type { Area } from '@/lib/types'
 
 import { AreaFormDialog } from './area-form-dialog'
+import { t } from '@/i18n'
 
 const PAGE_SIZE = 20
 
@@ -58,30 +59,30 @@ export default function AreasPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Areas"
-        description="Physical zones such as store sections or warehouse aisles."
+        title={t('Areas')}
+        description={t('Physical zones such as store sections or warehouse aisles.')}
         actions={
           manage && (
             <Button onClick={openCreate}>
-              <PlusIcon /> New area
+              <PlusIcon /> {t('New area')}
             </Button>
           )
         }
       />
 
       <div className="flex items-center gap-2">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search name, code, location…" />
+        <SearchInput value={search} onChange={setSearch} placeholder={t('Search name, code, location…')} />
       </div>
 
       <Card className="overflow-hidden py-0">
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">Name</TableHead>
-              <TableHead>Code</TableHead>
-              <TableHead className="hidden md:table-cell">Location</TableHead>
-              <TableHead className="text-right">Racks</TableHead>
-              <TableHead className="hidden lg:table-cell">Updated</TableHead>
+              <TableHead className="pl-4">{t('Name')}</TableHead>
+              <TableHead>{t('Code')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('Location')}</TableHead>
+              <TableHead className="text-right">{t('Racks')}</TableHead>
+              <TableHead className="hidden lg:table-cell">{t('Updated')}</TableHead>
               {manage && <TableHead className="w-12" />}
             </TableRow>
           </TableHeader>
@@ -93,15 +94,17 @@ export default function AreasPage() {
                 <TableCell colSpan={colCount}>
                   <EmptyState
                     icon={MapPinnedIcon}
-                    title={debouncedSearch ? 'No matching areas' : 'No areas yet'}
+                    title={debouncedSearch ? t('No matching areas') : t('No areas yet')}
                     description={
-                      debouncedSearch ? 'Try a different search term.' : 'Create your first area to organise racks.'
+                      debouncedSearch
+                        ? t('Try a different search term.')
+                        : t('Create your first area to organise racks.')
                     }
                     action={
                       manage &&
                       !debouncedSearch && (
                         <Button onClick={openCreate}>
-                          <PlusIcon /> New area
+                          <PlusIcon /> {t('New area')}
                         </Button>
                       )
                     }
@@ -127,7 +130,10 @@ export default function AreasPage() {
                     <Link
                       to={`/racks?area=${area.id}`}
                       className="underline-offset-4 hover:underline"
-                      aria-label={`View ${area.rack_count} racks in ${area.name}`}
+                      aria-label={t('View {rack_count} racks in {name}', {
+                        rack_count: area.rack_count,
+                        name: area.name,
+                      })}
                     >
                       {area.rack_count}
                     </Link>
@@ -169,11 +175,13 @@ export default function AreasPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete "${deleting?.name}"?`}
+        title={t('Delete "{name}"?', { name: deleting?.name ?? '' })}
         description={
           deleting?.rack_count
-            ? `This area still has ${deleting.rack_count} rack(s). Move or delete them first.`
-            : 'This permanently deletes the area. This cannot be undone.'
+            ? t('This area still has {rack_count} rack(s). Move or delete them first.', {
+                rack_count: deleting.rack_count,
+              })
+            : t('This permanently deletes the area. This cannot be undone.')
         }
         onConfirm={confirmDelete}
         loading={del.isPending}

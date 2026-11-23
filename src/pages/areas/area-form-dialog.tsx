@@ -21,9 +21,10 @@ import { areasApi } from '@/features/resources'
 import { getErrorMessage } from '@/lib/api'
 import type { Area } from '@/lib/types'
 import { codeSchema, optionalText } from '@/lib/validation'
+import { t, tk } from '@/i18n'
 
 const schema = z.object({
-  name: z.string().trim().min(1, 'Name is required').max(120),
+  name: z.string().trim().min(1, tk('Name is required')).max(120),
   code: codeSchema,
   location: optionalText(255),
   description: optionalText(2000),
@@ -67,10 +68,10 @@ export function AreaFormDialog({
     try {
       if (area) {
         await update.mutateAsync({ id: area.id, data: values })
-        toast.success('Area updated')
+        toast.success(t('Area updated'))
       } else {
         await create.mutateAsync(values)
-        toast.success('Area created')
+        toast.success(t('Area created'))
       }
       onOpenChange(false)
     } catch (err) {
@@ -84,28 +85,40 @@ export function AreaFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editing ? 'Edit area' : 'New area'}</DialogTitle>
-          <DialogDescription>Areas group racks by physical location, like a store zone or aisle.</DialogDescription>
+          <DialogTitle>{editing ? t('Edit area') : t('New area')}</DialogTitle>
+          <DialogDescription>
+            {t('Areas group racks by physical location, like a store zone or aisle.')}
+          </DialogDescription>
         </DialogHeader>
         <form id="area-form" onSubmit={onSubmit} className="grid gap-4" noValidate>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Name" htmlFor="area-name" error={errors.name?.message} className="sm:col-span-2">
-              <Input id="area-name" placeholder="Fresh produce" aria-invalid={!!errors.name} {...register('name')} />
+            <Field label={t('Name')} htmlFor="area-name" error={errors.name?.message} className="sm:col-span-2">
+              <Input
+                id="area-name"
+                placeholder={t('Fresh produce')}
+                aria-invalid={!!errors.name}
+                {...register('name')}
+              />
             </Field>
-            <Field label="Code" htmlFor="area-code" error={errors.code?.message}>
+            <Field label={t('Code')} htmlFor="area-code" error={errors.code?.message}>
               <Input
                 id="area-code"
-                placeholder="FRS"
+                placeholder={t('FRS')}
                 className="uppercase"
                 aria-invalid={!!errors.code}
                 {...register('code')}
               />
             </Field>
           </div>
-          <Field label="Location" htmlFor="area-location" error={errors.location?.message} hint="Optional">
-            <Input id="area-location" placeholder="Ground floor, north wing" {...register('location')} />
+          <Field label={t('Location')} htmlFor="area-location" error={errors.location?.message} hint={t('Optional')}>
+            <Input id="area-location" placeholder={t('Ground floor, north wing')} {...register('location')} />
           </Field>
-          <Field label="Description" htmlFor="area-description" error={errors.description?.message} hint="Optional">
+          <Field
+            label={t('Description')}
+            htmlFor="area-description"
+            error={errors.description?.message}
+            hint={t('Optional')}
+          >
             <Textarea id="area-description" rows={3} {...register('description')} />
           </Field>
         </form>
@@ -115,7 +128,7 @@ export function AreaFormDialog({
           </Button>
           <Button type="submit" form="area-form" disabled={isSubmitting}>
             {isSubmitting && <Loader2Icon className="animate-spin" />}
-            {editing ? 'Save changes' : 'Create area'}
+            {editing ? t('Save changes') : t('Create area')}
           </Button>
         </DialogFooter>
       </DialogContent>

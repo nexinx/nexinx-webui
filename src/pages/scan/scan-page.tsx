@@ -40,6 +40,7 @@ import { loadPref, savePref } from '@/lib/storage'
 import type { ColorMode, Label, Product } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { COLOR_MODE_LABELS } from '@/pages/templates/ink'
+import { t } from '@/i18n'
 
 const AUTO = 'auto'
 
@@ -89,11 +90,11 @@ export default function ScanPage() {
   if (!canManage(user)) {
     return (
       <div className="space-y-6">
-        <BackLink to="/labels" label="Labels" />
-        <PageHeader title="Scan" />
+        <BackLink to="/labels" label={t('Labels')} />
+        <PageHeader title={t('Scan')} />
         <Card>
           <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            You need the Manager or Admin role to assign labels.
+            {t('You need the Manager or Admin role to assign labels.')}
           </CardContent>
         </Card>
       </div>
@@ -102,9 +103,12 @@ export default function ScanPage() {
 
   return (
     <div className="relative">
-      <BackLink to="/labels" label="Labels" className="mb-4 xl:absolute xl:top-0 xl:left-0 xl:mb-0" />
+      <BackLink to="/labels" label={t('Labels')} className="mb-4 xl:absolute xl:top-0 xl:left-0 xl:mb-0" />
       <div className="mx-auto max-w-3xl space-y-6">
-        <PageHeader title="Scan" description="Use a handheld barcode scanner, or the camera on a phone or tablet." />
+        <PageHeader
+          title={t('Scan')}
+          description={t('Use a handheld barcode scanner, or the camera on a phone or tablet.')}
+        />
         <Tabs
           value={tab}
           onValueChange={(v) => {
@@ -113,9 +117,9 @@ export default function ScanPage() {
           }}
         >
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="assign">Assign</TabsTrigger>
-            <TabsTrigger value="replace">Replace</TabsTrigger>
-            <TabsTrigger value="register">Register</TabsTrigger>
+            <TabsTrigger value="assign">{t('Assign')}</TabsTrigger>
+            <TabsTrigger value="replace">{t('Replace')}</TabsTrigger>
+            <TabsTrigger value="register">{t('Register')}</TabsTrigger>
           </TabsList>
           <TabsContent value="assign" className="mt-4">
             <AssignFlow defaults={defaults} setDefaults={setDefaults} />
@@ -175,8 +179,8 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
     try {
       const p = await lookupProduct(code)
       if (!p) {
-        setProductError(`No product with barcode or SKU "${code}".`)
-        addLog(false, `Unknown product ${code}`)
+        setProductError(t('No product with barcode or SKU "{code}".', { code }))
+        addLog(false, t('Unknown product {code}', { code }))
         setProductCode('')
       } else {
         setProduct(p)
@@ -210,7 +214,7 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
         level: rack ? lv : null,
         slot: rack ? sl : null,
       })
-      addLog(true, res.message + (res.created ? ' (new label registered)' : ''), res.label.id)
+      addLog(true, t(res.message) + (res.created ? ` (${t('new label registered')})` : ''), res.label.id)
       if (rack && autoAdvance && lv && sl) {
         if (sl < rack.slots_per_level) setSlot(String(sl + 1))
         else if (lv < rack.levels) {
@@ -234,9 +238,9 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <StepDot n={1} done={!!product} /> Scan the product
+            <StepDot n={1} done={!!product} /> {t('Scan the product')}
           </CardTitle>
-          <CardDescription>Barcode on the product (EAN/UPC) or its SKU.</CardDescription>
+          <CardDescription>{t('Barcode on the product (EAN/UPC) or its SKU.')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {product ? (
@@ -253,7 +257,7 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
                 </div>
               </div>
               <Button variant="ghost" size="sm" onClick={reset}>
-                <RotateCcwIcon /> Change
+                <RotateCcwIcon /> {t('Change')}
               </Button>
             </div>
           ) : (
@@ -263,16 +267,16 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
                 value={productCode}
                 onChange={setProductCode}
                 onScan={onProduct}
-                placeholder="Scan or type product barcode / SKU"
+                placeholder={t('Scan or type product barcode / SKU')}
                 disabled={looking}
                 autoFocus
-                cameraTitle="Scan product barcode"
+                cameraTitle={t('Scan product barcode')}
               />
               {productError && (
                 <p className="text-sm text-destructive">
                   {productError}{' '}
                   <Link to="/products?new=1" className="underline underline-offset-4">
-                    Create product
+                    {t('Create product')}
                   </Link>
                 </p>
               )}
@@ -284,10 +288,10 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
       <Card className={cn(!product && 'opacity-60')}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <StepDot n={2} done={false} /> Scan the label
+            <StepDot n={2} done={false} /> {t('Scan the label')}
           </CardTitle>
           <CardDescription>
-            The barcode on the back of the ePaper label. New labels are registered automatically.
+            {t('The barcode on the back of the ePaper label. New labels are registered automatically.')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -296,13 +300,13 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
             value={tagValue}
             onChange={onTagChange}
             onScan={onTag}
-            placeholder="Scan label tag ID, e.g. 4F00000F2EDE"
+            placeholder={t('Scan label tag ID, e.g. 4F00000F2EDE')}
             disabled={!product || scanBind.isPending}
-            cameraTitle="Scan label barcode"
+            cameraTitle={t('Scan label barcode')}
           />
           {scanBind.isPending && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2Icon className="size-4 animate-spin" /> Assigning and sending to the label…
+              <Loader2Icon className="size-4 animate-spin" /> {t('Assigning and sending to the label…')}
             </p>
           )}
           {existing?.product && existing.product.id !== product?.id && (
@@ -312,20 +316,20 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
           )}
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={keepProduct} onCheckedChange={(v) => setKeepProduct(v === true)} />
-            Keep this product for the next label (several labels for one product)
+            {t('Keep this product for the next label (several labels for one product)')}
           </label>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Placement & new-label defaults</CardTitle>
-          <CardDescription>Optional. Remembered on this device.</CardDescription>
+          <CardTitle className="text-base">{t('Placement & new-label defaults')}</CardTitle>
+          <CardDescription>{t('Optional. Remembered on this device.')}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="grid gap-1.5 sm:col-span-1">
-              <UiLabel htmlFor="scan-rack">Rack</UiLabel>
+              <UiLabel htmlFor="scan-rack">{t('Rack')}</UiLabel>
               <Select
                 value={rackId}
                 onValueChange={(v) => {
@@ -339,7 +343,7 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No rack / keep current</SelectItem>
+                  <SelectItem value="none">{t('No rack / keep current')}</SelectItem>
                   {racks.data?.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
                       {r.code} · {r.name}
@@ -349,7 +353,9 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
               </Select>
             </div>
             <div className="grid gap-1.5">
-              <UiLabel htmlFor="scan-level">Level {rack && `(1–${rack.levels})`}</UiLabel>
+              <UiLabel htmlFor="scan-level">
+                {t('Level')} {rack && `(1–${rack.levels})`}
+              </UiLabel>
               <Input
                 id="scan-level"
                 type="number"
@@ -362,7 +368,9 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
               />
             </div>
             <div className="grid gap-1.5">
-              <UiLabel htmlFor="scan-slot">Slot {rack && `(1–${rack.slots_per_level})`}</UiLabel>
+              <UiLabel htmlFor="scan-slot">
+                {t('Slot')} {rack && `(1–${rack.slots_per_level})`}
+              </UiLabel>
               <Input
                 id="scan-slot"
                 type="number"
@@ -378,7 +386,7 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
           {rack && (
             <label className="-mt-1 flex items-center gap-2 text-sm">
               <Checkbox checked={autoAdvance} onCheckedChange={(v) => setAutoAdvance(v === true)} />
-              Move to the next slot after each label
+              {t('Move to the next slot after each label')}
             </label>
           )}
           <NewLabelDefaults defaults={defaults} setDefaults={setDefaults} />
@@ -419,7 +427,7 @@ function ReplaceFlow() {
     try {
       const found = await lookupLabel(tag)
       if (!found) {
-        setError(`Label ${tag} is not registered.`)
+        setError(t('Label {tag} is not registered.', { tag }))
         setOldValue('')
         return
       }
@@ -447,9 +455,11 @@ function ReplaceFlow() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <StepDot n={1} done={!!oldLabel} /> Scan the old label
+            <StepDot n={1} done={!!oldLabel} /> {t('Scan the old label')}
           </CardTitle>
-          <CardDescription>The broken or outgoing label. It is removed from the system after the swap.</CardDescription>
+          <CardDescription>
+            {t('The broken or outgoing label. It is removed from the system after the swap.')}
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {oldLabel ? (
@@ -459,12 +469,12 @@ function ReplaceFlow() {
                   <TagIcon className="size-4 text-muted-foreground" /> {oldLabel.tag_id}
                 </div>
                 <div className="mt-1 text-muted-foreground">
-                  {oldLabel.product ? oldLabel.product.name : 'No product'} · {oldLabel.size}" ·{' '}
+                  {oldLabel.product ? oldLabel.product.name : t('No product')} · {oldLabel.size}" ·{' '}
                   {formatLocation(oldLabel)}
                 </div>
               </div>
               <Button variant="ghost" size="sm" onClick={reset}>
-                <RotateCcwIcon /> Change
+                <RotateCcwIcon /> {t('Change')}
               </Button>
             </div>
           ) : (
@@ -473,9 +483,9 @@ function ReplaceFlow() {
               value={oldValue}
               onChange={setOldValue}
               onScan={onOld}
-              placeholder="Scan old label tag ID"
+              placeholder={t('Scan old label tag ID')}
               autoFocus
-              cameraTitle="Scan old label"
+              cameraTitle={t('Scan old label')}
             />
           )}
           {error && <p className="text-sm text-destructive">{error}</p>}
@@ -485,10 +495,10 @@ function ReplaceFlow() {
       <Card className={cn(!oldLabel && 'opacity-60')}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <StepDot n={2} done={false} /> Scan the new label
+            <StepDot n={2} done={false} /> {t('Scan the new label')}
           </CardTitle>
           <CardDescription>
-            It takes over the product, template, base station and slot, and is updated right away.
+            {t('It takes over the product, template, base station and slot, and is updated right away.')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -497,9 +507,9 @@ function ReplaceFlow() {
             value={newValue}
             onChange={setNewValue}
             onScan={onNew}
-            placeholder="Scan new label tag ID"
+            placeholder={t('Scan new label tag ID')}
             disabled={!oldLabel || replace.isPending}
-            cameraTitle="Scan new label"
+            cameraTitle={t('Scan new label')}
           />
           {oldLabel && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -544,10 +554,11 @@ function RegisterFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaul
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Register new labels</CardTitle>
+          <CardTitle className="text-base">{t('Register new labels')}</CardTitle>
           <CardDescription>
-            Scan labels one after another to add them to stock without assigning a product. To paste many tag IDs at
-            once, use Labels → Register.
+            {t(
+              'Scan labels one after another to add them to stock without assigning a product. To paste many tag IDs at once, use Labels → Register.',
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
@@ -557,10 +568,10 @@ function RegisterFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaul
             value={value}
             onChange={setValue}
             onScan={onScan}
-            placeholder="Scan label tag ID"
+            placeholder={t('Scan label tag ID')}
             autoFocus
             disabled={create.isPending}
-            cameraTitle="Scan label"
+            cameraTitle={t('Scan label')}
           />
         </CardContent>
       </Card>
@@ -582,7 +593,7 @@ function NewLabelDefaults({
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <div className="grid gap-1.5">
-        <UiLabel htmlFor="def-size">New label size</UiLabel>
+        <UiLabel htmlFor="def-size">{t('New label size')}</UiLabel>
         <Select value={defaults.size} onValueChange={(v) => setDefaults({ size: v })}>
           <SelectTrigger id="def-size" className="w-full">
             <SelectValue />
@@ -597,7 +608,7 @@ function NewLabelDefaults({
         </Select>
       </div>
       <div className="grid gap-1.5">
-        <UiLabel htmlFor="def-color">Colours</UiLabel>
+        <UiLabel htmlFor="def-color">{t('Colours')}</UiLabel>
         <Select value={defaults.colorMode} onValueChange={(v) => setDefaults({ colorMode: v as ColorMode })}>
           <SelectTrigger id="def-color" className="w-full">
             <SelectValue />
@@ -605,20 +616,20 @@ function NewLabelDefaults({
           <SelectContent>
             {(Object.keys(COLOR_MODE_LABELS) as ColorMode[]).map((m) => (
               <SelectItem key={m} value={m}>
-                {COLOR_MODE_LABELS[m]}
+                {t(COLOR_MODE_LABELS[m])}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
       <div className="grid gap-1.5">
-        <UiLabel htmlFor="def-station">Base station</UiLabel>
+        <UiLabel htmlFor="def-station">{t('Base station')}</UiLabel>
         <Select value={defaults.stationId} onValueChange={(v) => setDefaults({ stationId: v })}>
           <SelectTrigger id="def-station" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={AUTO}>Automatic</SelectItem>
+            <SelectItem value={AUTO}>{t('Automatic')}</SelectItem>
             {stations.data?.map((s) => (
               <SelectItem key={s.id} value={s.id}>
                 {s.name} ({s.code})
@@ -649,8 +660,8 @@ function ScanLog({ log }: { log: LogEntry[] }) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base">This session</CardTitle>
-        <Badge variant="outline">{log.filter((l) => l.ok).length} done</Badge>
+        <CardTitle className="text-base">{t('This session')}</CardTitle>
+        <Badge variant="outline">{t('{n} done', { n: log.filter((l) => l.ok).length })}</Badge>
       </CardHeader>
       <CardContent>
         <ul className="divide-y" aria-live="polite">
@@ -667,7 +678,7 @@ function ScanLog({ log }: { log: LogEntry[] }) {
                   to={`/labels?label=${e.labelId}`}
                   className="shrink-0 text-xs text-muted-foreground underline-offset-4 hover:underline"
                 >
-                  <RefreshCwIcon className="inline size-3" /> Status
+                  <RefreshCwIcon className="inline size-3" /> {t('Status')}
                 </Link>
               )}
             </li>

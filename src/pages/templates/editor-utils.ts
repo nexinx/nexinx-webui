@@ -1,6 +1,7 @@
 import type { ColorMode, ElementType, InkColor, Orientation, TemplateElement } from '@/lib/types'
 
 import { COLOR_MODE_INKS } from './ink'
+import { tk } from '@/i18n'
 
 /** Mirrors DISPLAY_SIZES on the API (landscape native resolution). */
 export const DISPLAY_SIZES: Record<string, [number, number]> = {
@@ -19,12 +20,12 @@ export function dimensions(size: string, orientation: Orientation): [number, num
 }
 
 export const ELEMENT_LABELS: Record<ElementType, string> = {
-  text: 'Text',
-  price: 'Price',
-  barcode: 'Barcode',
-  qrcode: 'QR code',
-  rect: 'Box',
-  line: 'Line',
+  text: tk('Text'),
+  price: tk('Price'),
+  barcode: tk('Barcode'),
+  qrcode: tk('QR code'),
+  rect: tk('Box'),
+  line: tk('Line'),
 }
 
 const DEFAULTS: Record<ElementType, Partial<TemplateElement> & { width: number; height: number }> = {

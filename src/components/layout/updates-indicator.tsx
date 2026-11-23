@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useJobsSummary } from '@/features/resources'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
 
 /** Header link to the Updates page with a badge for pending / failed label pushes. */
 export function UpdatesIndicator() {
@@ -12,10 +13,10 @@ export function UpdatesIndicator() {
   const pending = (data?.queued ?? 0) + (data?.sent ?? 0)
   const count = failed || pending
   const text = failed
-    ? `Updates: ${failed} failed in the last 24 h`
+    ? t('Updates: {n} failed in the last 24 h', { n: failed })
     : pending
-      ? `Updates: ${pending} in progress`
-      : 'Updates'
+      ? t('Updates: {n} in progress', { n: pending })
+      : t('Updates')
 
   return (
     <Tooltip>

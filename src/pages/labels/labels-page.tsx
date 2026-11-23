@@ -51,6 +51,7 @@ import { LabelBindDialog } from './label-bind-dialog'
 import { LabelDetailsSheet } from './label-details-sheet'
 import { LabelImportDialog } from './label-import-dialog'
 import { LabelEditDialog, LabelRegisterDialog } from './label-register-dialog'
+import { t } from '@/i18n'
 
 const PAGE_SIZE = 20
 const FILTERS = ['status', 'station', 'size', 'bound'] as const
@@ -108,7 +109,7 @@ export default function LabelsPage() {
     if (!deleting) return
     try {
       await del.mutateAsync(deleting.id)
-      toast.success(`Label ${deleting.tag_id} removed`)
+      toast.success(t('Label {tag_id} removed', { tag_id: deleting.tag_id }))
       setDeleting(null)
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -120,8 +121,8 @@ export default function LabelsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Labels"
-        description="ePaper displays, what they show and whether they are up to date."
+        title={t('Labels')}
+        description={t('ePaper displays, what they show and whether they are up to date.')}
         actions={
           manage && (
             <>
@@ -130,12 +131,12 @@ export default function LabelsPage() {
                 onClick={() =>
                   run(async () => {
                     const r = await retryFailed.mutateAsync()
-                    if (!r.queued) throw new Error('No failed labels')
-                  }, 'Failed labels queued again')
+                    if (!r.queued) throw new Error(t('No failed labels'))
+                  }, t('Failed labels queued again'))
                 }
                 disabled={retryFailed.isPending}
               >
-                <RotateCwIcon /> Retry failed
+                <RotateCwIcon /> {t('Retry failed')}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -145,21 +146,21 @@ export default function LabelsPage() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => setImportOpen(true)}>
-                    <UploadIcon /> Import labels…
+                    <UploadIcon /> {t('Import labels…')}
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    onSelect={() => run(() => downloadFile('/labels/export.csv', 'labels.csv'), 'Labels exported')}
+                    onSelect={() => run(() => downloadFile('/labels/export.csv', 'labels.csv'), t('Labels exported'))}
                   >
-                    <DownloadIcon /> Export labels
+                    <DownloadIcon /> {t('Export labels')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button variant="outline" onClick={() => setRegisterOpen(true)}>
-                <PlusIcon /> Register
+                <PlusIcon /> {t('Register')}
               </Button>
               <Button asChild>
                 <Link to="/scan" viewTransition onClick={() => setNavDirection('forward')}>
-                  <ScanLineIcon /> Scan & assign
+                  <ScanLineIcon /> {t('Scan & assign')}
                 </Link>
               </Button>
             </>
@@ -168,37 +169,37 @@ export default function LabelsPage() {
       />
 
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search tag ID, product, SKU…" />
+        <SearchInput value={search} onChange={setSearch} placeholder={t('Search tag ID, product, SKU…')} />
         <div className="grid grid-cols-2 gap-2 sm:flex">
           <Select value={filters.status} onValueChange={(v) => setFilter('status', v)}>
-            <SelectTrigger className="w-full sm:w-36" aria-label="Filter by status">
+            <SelectTrigger className="w-full sm:w-36" aria-label={t('Filter by status')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="all">{t('All statuses')}</SelectItem>
               {(Object.keys(LABEL_STATUS_LABELS) as LabelStatus[]).map((s) => (
                 <SelectItem key={s} value={s}>
-                  {LABEL_STATUS_LABELS[s]}
+                  {t(LABEL_STATUS_LABELS[s])}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={filters.bound} onValueChange={(v) => setFilter('bound', v)}>
-            <SelectTrigger className="w-full sm:w-36" aria-label="Filter by assignment">
+            <SelectTrigger className="w-full sm:w-36" aria-label={t('Filter by assignment')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Assigned or not</SelectItem>
-              <SelectItem value="true">With product</SelectItem>
-              <SelectItem value="false">Without product</SelectItem>
+              <SelectItem value="all">{t('Assigned or not')}</SelectItem>
+              <SelectItem value="true">{t('With product')}</SelectItem>
+              <SelectItem value="false">{t('Without product')}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={filters.size} onValueChange={(v) => setFilter('size', v)}>
-            <SelectTrigger className="w-full sm:w-28" aria-label="Filter by size">
+            <SelectTrigger className="w-full sm:w-28" aria-label={t('Filter by size')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All sizes</SelectItem>
+              <SelectItem value="all">{t('All sizes')}</SelectItem>
               {LABEL_SIZES.map((s) => (
                 <SelectItem key={s} value={s}>
                   {s}"
@@ -207,11 +208,11 @@ export default function LabelsPage() {
             </SelectContent>
           </Select>
           <Select value={filters.station} onValueChange={(v) => setFilter('station', v)}>
-            <SelectTrigger className="w-full sm:w-44" aria-label="Filter by base station">
+            <SelectTrigger className="w-full sm:w-44" aria-label={t('Filter by base station')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All stations</SelectItem>
+              <SelectItem value="all">{t('All stations')}</SelectItem>
               {stations.data?.map((s) => (
                 <SelectItem key={s.id} value={s.id}>
                   {s.name}
@@ -226,12 +227,12 @@ export default function LabelsPage() {
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">Label</TableHead>
-              <TableHead>Product</TableHead>
-              <TableHead className="hidden md:table-cell">Location</TableHead>
-              <TableHead className="hidden xl:table-cell">Station</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="hidden lg:table-cell">Updated</TableHead>
+              <TableHead className="pl-4">{t('Label')}</TableHead>
+              <TableHead>{t('Product')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('Location')}</TableHead>
+              <TableHead className="hidden xl:table-cell">{t('Station')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead className="hidden lg:table-cell">{t('Updated')}</TableHead>
               {manage && <TableHead className="w-12" />}
             </TableRow>
           </TableHeader>
@@ -243,18 +244,18 @@ export default function LabelsPage() {
                 <TableCell colSpan={colCount}>
                   <EmptyState
                     icon={TagsIcon}
-                    title={filtered ? 'No matching labels' : 'No labels yet'}
+                    title={filtered ? t('No matching labels') : t('No labels yet')}
                     description={
                       filtered
-                        ? 'Try adjusting your filters.'
-                        : 'Register labels by scanning the barcode on their back, then assign products.'
+                        ? t('Try adjusting your filters.')
+                        : t('Register labels by scanning the barcode on their back, then assign products.')
                     }
                     action={
                       manage &&
                       !filtered && (
                         <Button asChild>
                           <Link to="/scan" viewTransition onClick={() => setNavDirection('forward')}>
-                            <ScanLineIcon /> Scan & assign
+                            <ScanLineIcon /> {t('Scan & assign')}
                           </Link>
                         </Button>
                       )
@@ -285,7 +286,7 @@ export default function LabelsPage() {
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">{formatLocation(label)}</TableCell>
                   <TableCell className="hidden text-muted-foreground xl:table-cell">
-                    {label.station?.name ?? 'Auto'}
+                    {label.station?.name ?? t('Auto')}
                   </TableCell>
                   <TableCell>
                     {label.last_error ? (
@@ -311,21 +312,21 @@ export default function LabelsPage() {
                         onEdit={() => setEditing(label)}
                         onDelete={() => setDeleting(label)}
                         extra={[
-                          { label: 'Details', icon: EyeIcon, onSelect: () => openDetails(label.id) },
+                          { label: t('Details'), icon: EyeIcon, onSelect: () => openDetails(label.id) },
                           {
-                            label: label.product ? 'Change product' : 'Assign product',
+                            label: label.product ? t('Change product') : t('Assign product'),
                             icon: PackageIcon,
                             onSelect: () => setBinding(label),
                           },
                           {
-                            label: 'Send again',
+                            label: t('Send again'),
                             icon: SendIcon,
-                            onSelect: () => run(() => push.mutateAsync(label.id), 'Update queued'),
+                            onSelect: () => run(() => push.mutateAsync(label.id), t('Update queued')),
                           },
                           ...(label.product
                             ? [
                                 {
-                                  label: 'Unassign',
+                                  label: t('Unassign'),
                                   icon: UnlinkIcon,
                                   onSelect: () =>
                                     run(() => unbind.mutateAsync({ id: label.id }), `${label.tag_id} unassigned`),
@@ -368,9 +369,13 @@ export default function LabelsPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Remove label ${deleting?.tag_id}?`}
-        description="The label is removed from the system. Its update history is kept. To swap a broken label for a new one, use Scan → Replace instead."
-        confirmLabel="Remove"
+        title={t('Remove label {tag_id}?', { tag_id: deleting?.tag_id })}
+        description={t(
+          t(
+            'The label is removed from the system. Its update history is kept. To swap a broken label for a new one, use Scan → Replace instead.',
+          ),
+        )}
+        confirmLabel={t('Remove')}
         onConfirm={confirmDelete}
         loading={del.isPending}
       />

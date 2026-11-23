@@ -1,4 +1,5 @@
 import type { ColorMode, InkColor } from '@/lib/types'
+import { tk } from '@/i18n'
 
 /** Approximate ePaper ink colours. */
 export const INK: Record<InkColor, string> = {
@@ -16,9 +17,9 @@ export const COLOR_MODE_INKS: Record<ColorMode, InkColor[]> = {
 }
 
 export const COLOR_MODE_LABELS: Record<ColorMode, string> = {
-  bw: 'Black / White',
-  bwr: 'Black / White / Red',
-  bwy: 'Black / White / Yellow',
+  bw: tk('Black / White'),
+  bwr: tk('Black / White / Red'),
+  bwy: tk('Black / White / Yellow'),
 }
 
 /** Sample data substituted into `{placeholders}` for previews. */

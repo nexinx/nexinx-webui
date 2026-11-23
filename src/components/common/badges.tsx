@@ -3,6 +3,7 @@ import { JOB_STATUS_LABELS, LABEL_STATUS_LABELS, STATUS_LABELS } from '@/lib/lab
 import { ROLE_LABELS } from '@/lib/permissions'
 import type { JobStatus, LabelStatus, RackStatus, UserRole } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n'
 
 const STATUS_STYLES: Record<RackStatus, string> = {
   active: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
@@ -14,7 +15,7 @@ export function RackStatusBadge({ status }: { status: RackStatus }) {
   return (
     <Badge variant="secondary" className={cn('gap-1.5 font-medium', STATUS_STYLES[status])}>
       <span className="size-1.5 rounded-full bg-current" aria-hidden />
-      {STATUS_LABELS[status]}
+      {t(STATUS_LABELS[status])}
     </Badge>
   )
 }
@@ -28,7 +29,7 @@ const ROLE_STYLES: Record<UserRole, string> = {
 export function RoleBadge({ role }: { role: UserRole }) {
   return (
     <Badge variant="secondary" className={ROLE_STYLES[role]}>
-      {ROLE_LABELS[role]}
+      {t(ROLE_LABELS[role])}
     </Badge>
   )
 }
@@ -44,7 +45,7 @@ export function LabelStatusBadge({ status }: { status: LabelStatus }) {
   return (
     <Badge variant="secondary" className={cn('gap-1.5 font-medium', LABEL_STYLES[status])}>
       <span className={cn('size-1.5 rounded-full bg-current', status === 'pending' && 'animate-pulse')} aria-hidden />
-      {LABEL_STATUS_LABELS[status]}
+      {t(LABEL_STATUS_LABELS[status])}
     </Badge>
   )
 }
@@ -60,7 +61,7 @@ const JOB_STYLES: Record<JobStatus, string> = {
 export function JobStatusBadge({ status }: { status: JobStatus }) {
   return (
     <Badge variant="secondary" className={cn('font-medium', JOB_STYLES[status])}>
-      {JOB_STATUS_LABELS[status]}
+      {t(JOB_STATUS_LABELS[status])}
     </Badge>
   )
 }
@@ -83,7 +84,7 @@ export function OnlineBadge({ online, enabled = true }: { online: boolean; enabl
       )}
     >
       <span className="size-1.5 rounded-full bg-current" aria-hidden />
-      {online ? 'Online' : 'Offline'}
+      {online ? t('Online') : t('Offline')}
     </Badge>
   )
 }

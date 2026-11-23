@@ -27,6 +27,7 @@ import type { Rack, RackStatus } from '@/lib/types'
 
 import { RackFormDialog } from './rack-form-dialog'
 import { RackSlotsDialog } from './rack-slots-dialog'
+import { t } from '@/i18n'
 
 const PAGE_SIZE = 20
 const FILTERS = ['area', 'status'] as const
@@ -73,25 +74,25 @@ export default function RacksPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Racks"
-        description="Shelf units and their ePaper label capacity."
+        title={t('Racks')}
+        description={t('Shelf units and their ePaper label capacity.')}
         actions={
           manage && (
             <Button onClick={openCreate}>
-              <PlusIcon /> New rack
+              <PlusIcon /> {t('New rack')}
             </Button>
           )
         }
       />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search name or code…" />
+        <SearchInput value={search} onChange={setSearch} placeholder={t('Search name or code…')} />
         <Select value={filters.area} onValueChange={(v) => setFilter('area', v)}>
-          <SelectTrigger className="w-full sm:w-48" aria-label="Filter by area">
+          <SelectTrigger className="w-full sm:w-48" aria-label={t('Filter by area')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All areas</SelectItem>
+            <SelectItem value="all">{t('All areas')}</SelectItem>
             {areas.data?.map((a) => (
               <SelectItem key={a.id} value={a.id}>
                 {a.name}
@@ -100,14 +101,14 @@ export default function RacksPage() {
           </SelectContent>
         </Select>
         <Select value={filters.status} onValueChange={(v) => setFilter('status', v)}>
-          <SelectTrigger className="w-full sm:w-40" aria-label="Filter by status">
+          <SelectTrigger className="w-full sm:w-40" aria-label={t('Filter by status')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="all">{t('All statuses')}</SelectItem>
             {(Object.keys(STATUS_LABELS) as RackStatus[]).map((s) => (
               <SelectItem key={s} value={s}>
-                {STATUS_LABELS[s]}
+                {t(STATUS_LABELS[s])}
               </SelectItem>
             ))}
           </SelectContent>
@@ -118,12 +119,12 @@ export default function RacksPage() {
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">Rack</TableHead>
-              <TableHead>Area</TableHead>
-              <TableHead className="hidden md:table-cell">Layout</TableHead>
-              <TableHead className="text-right">Slots</TableHead>
-              <TableHead className="hidden lg:table-cell">Default template</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead className="pl-4">{t('Rack')}</TableHead>
+              <TableHead>{t('Area')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('Layout')}</TableHead>
+              <TableHead className="text-right">{t('Slots')}</TableHead>
+              <TableHead className="hidden lg:table-cell">{t('Default template')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
               <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
@@ -135,13 +136,15 @@ export default function RacksPage() {
                 <TableCell colSpan={colCount}>
                   <EmptyState
                     icon={ServerIcon}
-                    title={filtered ? 'No matching racks' : 'No racks yet'}
-                    description={filtered ? 'Try adjusting your filters.' : 'Add a rack to an area to get started.'}
+                    title={filtered ? t('No matching racks') : t('No racks yet')}
+                    description={
+                      filtered ? t('Try adjusting your filters.') : t('Add a rack to an area to get started.')
+                    }
                     action={
                       manage &&
                       !filtered && (
                         <Button onClick={openCreate}>
-                          <PlusIcon /> New rack
+                          <PlusIcon /> {t('New rack')}
                         </Button>
                       )
                     }
@@ -166,7 +169,7 @@ export default function RacksPage() {
                       type="button"
                       onClick={() => setViewing(rack)}
                       className="underline-offset-4 hover:underline"
-                      aria-label={`View slots of ${rack.name}`}
+                      aria-label={t('View slots of {name}', { name: rack.name })}
                     >
                       {formatNumber(rack.capacity)}
                     </button>
@@ -198,7 +201,7 @@ export default function RacksPage() {
                           : undefined
                       }
                       onDelete={manage ? () => setDeleting(rack) : undefined}
-                      extra={[{ label: 'View slots', icon: LayoutGridIcon, onSelect: () => setViewing(rack) }]}
+                      extra={[{ label: t('View slots'), icon: LayoutGridIcon, onSelect: () => setViewing(rack) }]}
                     />
                   </TableCell>
                 </TableRow>
@@ -229,8 +232,8 @@ export default function RacksPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete "${deleting?.name}"?`}
-        description="This permanently deletes the rack and its slot configuration. This cannot be undone."
+        title={t('Delete "{name}"?', { name: deleting?.name ?? '' })}
+        description={t('This permanently deletes the rack and its slot configuration. This cannot be undone.')}
         onConfirm={confirmDelete}
         loading={del.isPending}
       />

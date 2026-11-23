@@ -19,6 +19,7 @@ import { getErrorMessage } from '@/lib/api'
 import { LABEL_SIZES } from '@/lib/labels'
 import { loadPref } from '@/lib/storage'
 import type { Rack } from '@/lib/types'
+import { t } from '@/i18n'
 
 /** Put a label into one rack slot: product code + label tag (scanned or typed). */
 export function LabelPickerDialog({
@@ -52,7 +53,7 @@ function PickerForm({ rack, level, slot, onClose }: { rack: Rack; level: number;
   const tagRef = useRef<HTMLInputElement>(null)
 
   const submit = async (tagValue = tag) => {
-    if (!productCode.trim() || !tagValue.trim()) return setError('Scan both the product and the label')
+    if (!productCode.trim() || !tagValue.trim()) return setError(t('Scan both the product and the label'))
     try {
       const res = await scanBind.mutateAsync({
         product_code: productCode.trim(),
@@ -72,36 +73,34 @@ function PickerForm({ rack, level, slot, onClose }: { rack: Rack; level: number;
   return (
     <>
       <DialogHeader>
-        <DialogTitle>
-          Place label at {rack.code} · L{level} S{slot}
-        </DialogTitle>
+        <DialogTitle>{t('Place label at {code} · L{level} S{slot}', { code: rack.code, level, slot })}</DialogTitle>
         <DialogDescription>
-          Scan the product, then the label. New labels are registered automatically.
+          {t('Scan the product, then the label. New labels are registered automatically.')}
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-4">
-        <Field label="Product barcode or SKU" htmlFor="pick-product">
+        <Field label={t('Product barcode or SKU')} htmlFor="pick-product">
           <ScanInput
             id="pick-product"
             value={productCode}
             onChange={setProductCode}
             onScan={() => tagRef.current?.focus()}
             autoFocus
-            placeholder="Scan product"
+            placeholder={t('Scan product')}
           />
         </Field>
-        <Field label="Label tag ID" htmlFor="pick-tag">
+        <Field label={t('Label tag ID')} htmlFor="pick-tag">
           <ScanInput
             ref={tagRef}
             id="pick-tag"
             value={tag}
             onChange={setTag}
             onScan={(v) => void submit(v)}
-            placeholder="Scan label"
+            placeholder={t('Scan label')}
             disabled={scanBind.isPending}
           />
         </Field>
-        <Field label="Size (if the label is new)" htmlFor="pick-size">
+        <Field label={t('Size (if the label is new)')} htmlFor="pick-size">
           <Select value={size} onValueChange={setSize}>
             <SelectTrigger id="pick-size" className="w-full">
               <SelectValue />
@@ -127,7 +126,7 @@ function PickerForm({ rack, level, slot, onClose }: { rack: Rack; level: number;
         </Button>
         <Button onClick={() => submit()} disabled={scanBind.isPending}>
           {scanBind.isPending && <Loader2Icon className="animate-spin" />}
-          Place label
+          {t('Place label')}
         </Button>
       </DialogFooter>
     </>
