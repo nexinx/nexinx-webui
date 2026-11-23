@@ -77,7 +77,7 @@
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent: oklch(92.473% 0.00611 224.193);
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.708 0 0);
@@ -127,4 +127,26 @@
   html {
     @apply font-sans;
     }
+}
+/* Page slide between Labels and Scan (Links with `viewTransition`, direction set by lib/transition.ts). */
+@keyframes page-out-left { to { opacity: 0; transform: translateX(-48px); } }
+@keyframes page-out-right { to { opacity: 0; transform: translateX(48px); } }
+@keyframes page-in-left { from { opacity: 0; transform: translateX(-48px); } }
+@keyframes page-in-right { from { opacity: 0; transform: translateX(48px); } }
+
+::view-transition-old(page),
+::view-transition-new(page) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-fill-mode: both;
+}
+::view-transition-old(page) { animation-name: page-out-left; }
+::view-transition-new(page) { animation-name: page-in-right; }
+:root[data-nav-direction="back"]::view-transition-old(page) { animation-name: page-out-right; }
+:root[data-nav-direction="back"]::view-transition-new(page) { animation-name: page-in-left; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
 }

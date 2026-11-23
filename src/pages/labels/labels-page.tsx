@@ -32,6 +32,7 @@ import { getErrorMessage } from '@/lib/api'
 import { formatLocation, formatPrice, timeAgo } from '@/lib/format'
 import { LABEL_SIZES, LABEL_STATUS_LABELS } from '@/lib/labels'
 import { canManage } from '@/lib/permissions'
+import { setNavDirection } from '@/lib/transition'
 import type { Label, LabelStatus } from '@/lib/types'
 
 import { LabelBindDialog } from './label-bind-dialog'
@@ -126,7 +127,7 @@ export default function LabelsPage() {
                 <PlusIcon /> Register
               </Button>
               <Button asChild>
-                <Link to="/scan">
+                <Link to="/scan" viewTransition onClick={() => setNavDirection('forward')}>
                   <ScanLineIcon /> Scan & assign
                 </Link>
               </Button>
@@ -221,7 +222,7 @@ export default function LabelsPage() {
                       manage &&
                       !filtered && (
                         <Button asChild>
-                          <Link to="/scan">
+                          <Link to="/scan" viewTransition onClick={() => setNavDirection('forward')}>
                             <ScanLineIcon /> Scan & assign
                           </Link>
                         </Button>

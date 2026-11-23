@@ -11,6 +11,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { BackLink } from '@/components/common/back-link'
 import { PageHeader } from '@/components/common/page-header'
 import { ScanInput } from '@/components/common/scan-input'
 import { Badge } from '@/components/ui/badge'
@@ -88,6 +89,7 @@ export default function ScanPage() {
   if (!canManage(user)) {
     return (
       <div className="space-y-6">
+        <BackLink to="/labels" label="Labels" />
         <PageHeader title="Scan" />
         <Card>
           <CardContent className="py-10 text-center text-sm text-muted-foreground">
@@ -99,30 +101,33 @@ export default function ScanPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Scan" description="Use a handheld barcode scanner, or the camera on a phone or tablet." />
-      <Tabs
-        value={tab}
-        onValueChange={(v) => {
-          setTab(v)
-          savePref('scan-tab', v)
-        }}
-      >
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="assign">Assign</TabsTrigger>
-          <TabsTrigger value="replace">Replace</TabsTrigger>
-          <TabsTrigger value="register">Register</TabsTrigger>
-        </TabsList>
-        <TabsContent value="assign" className="mt-4">
-          <AssignFlow defaults={defaults} setDefaults={setDefaults} />
-        </TabsContent>
-        <TabsContent value="replace" className="mt-4">
-          <ReplaceFlow />
-        </TabsContent>
-        <TabsContent value="register" className="mt-4">
-          <RegisterFlow defaults={defaults} setDefaults={setDefaults} />
-        </TabsContent>
-      </Tabs>
+    <div className="relative">
+      <BackLink to="/labels" label="Labels" className="mb-4 xl:absolute xl:top-0 xl:left-0 xl:mb-0" />
+      <div className="mx-auto max-w-3xl space-y-6">
+        <PageHeader title="Scan" description="Use a handheld barcode scanner, or the camera on a phone or tablet." />
+        <Tabs
+          value={tab}
+          onValueChange={(v) => {
+            setTab(v)
+            savePref('scan-tab', v)
+          }}
+        >
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="assign">Assign</TabsTrigger>
+            <TabsTrigger value="replace">Replace</TabsTrigger>
+            <TabsTrigger value="register">Register</TabsTrigger>
+          </TabsList>
+          <TabsContent value="assign" className="mt-4">
+            <AssignFlow defaults={defaults} setDefaults={setDefaults} />
+          </TabsContent>
+          <TabsContent value="replace" className="mt-4">
+            <ReplaceFlow />
+          </TabsContent>
+          <TabsContent value="register" className="mt-4">
+            <RegisterFlow defaults={defaults} setDefaults={setDefaults} />
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   )
 }

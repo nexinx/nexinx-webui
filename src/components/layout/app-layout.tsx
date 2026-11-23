@@ -9,13 +9,14 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
-import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 
 import { AppSidebar } from './app-sidebar'
 import { PageLoader } from './page-loader'
 import { MqttIndicator } from './mqtt-indicator'
 import { ThemeToggle } from './theme-toggle'
+import { UpdatesIndicator } from './updates-indicator'
+import { UserMenu } from './user-menu'
 
 const LABELS: Record<string, string> = {
   dashboard: 'Dashboard',
@@ -32,9 +33,13 @@ const LABELS: Record<string, string> = {
   new: 'New',
 }
 
+/** Pages that live under another section in the breadcrumb. */
+const PARENT: Record<string, string> = { scan: 'labels' }
+
 function Crumbs() {
   const { pathname } = useLocation()
-  const parts = pathname.split('/').filter(Boolean)
+  let parts = pathname.split('/').filter(Boolean)
+  if (parts[0] && PARENT[parts[0]]) parts = [PARENT[parts[0]], ...parts]
   return (
     <Breadcrumb>
       <BreadcrumbList>
@@ -68,15 +73,16 @@ export function AppLayout() {
       <AppSidebar />
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+          <SidebarTrigger className="-ml-1 mr-2" />
           <Crumbs />
           <div className="ml-auto flex items-center gap-1">
             <MqttIndicator />
+            <UpdatesIndicator />
             <ThemeToggle />
+            <UserMenu />
           </div>
         </header>
-        <main className="flex-1 p-4 md:p-6">
+        <main className="flex-1 p-4 [view-transition-name:page] md:p-6">
           <div className="mx-auto w-full max-w-7xl">
             <Suspense fallback={<PageLoader />}>
               <Outlet />

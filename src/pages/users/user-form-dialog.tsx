@@ -102,10 +102,7 @@ export function UserFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editing ? 'Edit user' : 'Invite user'}</DialogTitle>
-          <DialogDescription>
-            {editing ? 'Update role, status or reset the password.' : 'Create an account and share the password securely.'}
-          </DialogDescription>
+          <DialogTitle>{editing ? 'Edit user' : 'Create user'}</DialogTitle>
         </DialogHeader>
         <form id="user-form" onSubmit={onSubmit} className="grid gap-4" noValidate>
           <Field label="Full name" htmlFor="user-name" error={errors.full_name?.message}>
