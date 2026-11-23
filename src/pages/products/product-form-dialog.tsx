@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { Field } from '@/components/common/field'
+import { ProductImagesField } from '@/components/common/product-images-field'
 import { SchedulePicker } from '@/components/common/schedule-picker'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -64,6 +65,7 @@ const schema = z.object({
     )
     .max(30),
   push: z.boolean(),
+  images: z.array(z.string()).max(10),
   when: z.object({ mode: z.enum(['now', 'later']), at: z.string() }),
 })
 type FormInput = z.input<typeof schema>
@@ -111,6 +113,7 @@ export function ProductFormDialog({
       url: product?.url ?? '',
       description: product?.description ?? '',
       extra: Object.entries(product?.extra ?? {}).map(([key, value]) => ({ key, value: String(value) })),
+      images: product?.images ?? [],
       push: true,
       when: defaultSchedule(),
     })
@@ -214,6 +217,12 @@ export function ProductFormDialog({
           <Field label={t('Description')} htmlFor="p-desc" hint={t('Optional')}>
             <Textarea id="p-desc" rows={2} {...register('description')} />
           </Field>
+
+          <Controller
+            control={control}
+            name="images"
+            render={({ field }) => <ProductImagesField value={field.value} onChange={field.onChange} />}
+          />
 
           <div className="grid gap-2">
             <div className="flex items-center justify-between">

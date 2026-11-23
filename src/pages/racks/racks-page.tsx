@@ -30,6 +30,7 @@ import { RackSlotsDialog } from './rack-slots-dialog'
 import { t, tk } from '@/i18n'
 import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
 import { useSelection } from '@/hooks/use-selection'
+import { RefreshButton } from '@/components/common/refresh-button'
 
 const PAGE_SIZE = 20
 const FILTERS = ['area', 'status'] as const
@@ -116,6 +117,7 @@ export default function RacksPage() {
             ))}
           </SelectContent>
         </Select>
+        <RefreshButton queryKey="racks" />
       </div>
 
       <Card className="overflow-hidden py-0">

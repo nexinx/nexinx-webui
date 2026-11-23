@@ -8,6 +8,7 @@ import { DataPagination } from '@/components/common/data-pagination'
 import { EmptyState } from '@/components/common/empty-state'
 import { PageHeader } from '@/components/common/page-header'
 import { RowActions } from '@/components/common/row-actions'
+import { RefreshButton } from '@/components/common/refresh-button'
 import { SearchInput } from '@/components/common/search-input'
 import { TableSkeleton } from '@/components/common/table-skeleton'
 import { Badge } from '@/components/ui/badge'
@@ -78,7 +79,10 @@ export default function StationsPage() {
 
       <MqttStatusCard />
 
-      <SearchInput value={search} onChange={setSearch} placeholder={t('Search name or station ID…')} />
+      <div className="flex items-center gap-2">
+        <SearchInput value={search} onChange={setSearch} placeholder={t('Search name or station ID…')} />
+        <RefreshButton queryKey="stations" />
+      </div>
 
       <Card className="overflow-hidden py-0">
         <Table aria-busy={isFetching}>

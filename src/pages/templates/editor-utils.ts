@@ -26,6 +26,7 @@ export const ELEMENT_LABELS: Record<ElementType, string> = {
   qrcode: tk('QR code'),
   rect: tk('Box'),
   line: tk('Line'),
+  image: tk('Image'),
 }
 
 const DEFAULTS: Record<ElementType, Partial<TemplateElement> & { width: number; height: number }> = {
@@ -35,6 +36,7 @@ const DEFAULTS: Record<ElementType, Partial<TemplateElement> & { width: number; 
   qrcode: { width: 64, height: 64, content: '{url}' },
   rect: { width: 100, height: 40 },
   line: { width: 200, height: 2 },
+  image: { width: 96, height: 96, content: '{image}' },
 }
 
 export function newElementId(): string {

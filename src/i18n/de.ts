@@ -13,6 +13,32 @@ const messages: Record<string, string> = {
   // ---- Selection / bulk delete -------------------------------------------------------------
   Close: 'Schließen',
   View: 'Ansicht',
+  // ---- Images ----------------------------------------------------------------------------------
+  Image: 'Bild',
+  Images: 'Bilder',
+  Main: 'Haupt',
+  'Main image': 'Hauptbild',
+  'Image {n}': 'Bild {n}',
+  'Which image': 'Welches Bild',
+  'Shows the product image. Add images in the product dialog; the first one is the main image.':
+    'Zeigt das Produktbild. Bilder fügen Sie im Produktdialog hinzu; das erste ist das Hauptbild.',
+  'Only {n} more image(s) can be added': 'Es können nur noch {n} Bild(er) hinzugefügt werden',
+  'Product image {n}': 'Produktbild {n}',
+  'Make main image': 'Als Hauptbild festlegen',
+  'Remove image': 'Bild entfernen',
+  'Uploading…': 'Wird hochgeladen…',
+  'Add images': 'Bilder hinzufügen',
+  'Drop images here or click “Add images”. PNG, JPEG, WebP or GIF, up to 8 MB each.':
+    'Bilder hierher ziehen oder auf „Bilder hinzufügen“ klicken. PNG, JPEG, WebP oder GIF, je bis 8 MB.',
+  'An image was not found; upload it again': 'Ein Bild wurde nicht gefunden; bitte erneut hochladen',
+  'At most 10 images per product': 'Höchstens 10 Bilder pro Produkt',
+  'Invalid image reference': 'Ungültiger Bildverweis',
+  'This file is not a supported image (use PNG, JPEG, WebP or GIF)':
+    'Diese Datei ist kein unterstütztes Bild (PNG, JPEG, WebP oder GIF verwenden)',
+  'Image is larger than {n} MB': 'Das Bild ist größer als {n} MB',
+  'Image not found': 'Bild nicht gefunden',
+  'Upload at most {n} images at once': 'Laden Sie höchstens {n} Bilder auf einmal hoch',
+  Refresh: 'Aktualisieren',
   'Label preview': 'Etikettenvorschau',
   'Assign / unassign': 'Zuweisen / entfernen',
   'Assigned labels': 'Zugewiesene Etiketten',

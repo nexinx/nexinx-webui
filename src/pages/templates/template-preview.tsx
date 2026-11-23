@@ -128,6 +128,43 @@ function TextEl({ el, scope }: { el: TemplateElement; scope: string }) {
   )
 }
 
+/** Where the product image goes: a framed picture symbol (the real image is filled in per product). */
+function ImagePlaceholder({ el }: { el: TemplateElement }) {
+  const s = Math.min(el.width, el.height)
+  const cx = el.x + el.width / 2
+  const cy = el.y + el.height / 2
+  const k = s / 48 // icon drawn on a 48-unit grid
+  const which = /\{image_(\d+)\}/.exec(el.content)?.[1]
+  return (
+    <g>
+      <rect
+        x={el.x + 0.5}
+        y={el.y + 0.5}
+        width={Math.max(0, el.width - 1)}
+        height={Math.max(0, el.height - 1)}
+        fill="#e7e5dc"
+        stroke={INK.black}
+        strokeDasharray="4 3"
+      />
+      <g
+        transform={`translate(${cx - 24 * k} ${cy - 24 * k}) scale(${k})`}
+        fill="none"
+        stroke={INK.black}
+        strokeWidth={2.5}
+      >
+        <rect x={8} y={10} width={32} height={28} rx={3} />
+        <circle cx={18} cy={19} r={3} />
+        <path d="M8 34 L20 24 L28 31 L33 27 L40 33" strokeLinejoin="round" />
+      </g>
+      {which && s >= 40 && (
+        <text x={el.x + 4} y={el.y + 12} fontSize={10} fill={INK.black} fontFamily="ui-monospace, monospace">
+          #{which}
+        </text>
+      )}
+    </g>
+  )
+}
+
 export function ElementShape({ el, scope }: { el: TemplateElement; scope: string }) {
   switch (el.type) {
     case 'text':
@@ -150,6 +187,8 @@ export function ElementShape({ el, scope }: { el: TemplateElement; scope: string
       )
     case 'line':
       return <rect x={el.x} y={el.y} width={el.width} height={el.height} fill={INK[el.color]} />
+    case 'image':
+      return <ImagePlaceholder el={el} />
   }
 }
 

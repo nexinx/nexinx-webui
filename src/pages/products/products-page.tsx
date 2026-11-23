@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { Barcode } from '@/components/common/barcode'
+import { ProductImage } from '@/components/common/product-images-field'
 import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { DataPagination } from '@/components/common/data-pagination'
@@ -36,6 +37,7 @@ import { cn } from '@/lib/utils'
 import { ProductFormDialog } from './product-form-dialog'
 import { ProductImportDialog } from './product-import-dialog'
 import { ProductLabelsDialog } from './product-labels-dialog'
+import { RefreshButton } from '@/components/common/refresh-button'
 
 const PAGE_SIZE = 20
 const FILTERS = ['category', 'bound'] as const
@@ -198,6 +200,7 @@ export default function ProductsPage() {
             <SelectItem value="false">{t('Not on any label')}</SelectItem>
           </SelectContent>
         </Select>
+        <RefreshButton queryKey="products" />
         <ViewToggle value={view} onChange={setView} className="sm:ml-auto" />
       </div>
 
@@ -318,15 +321,28 @@ function ProductTable({
             items.map((p) => (
               <TableRow key={p.id}>
                 {manage && <SelectCell selection={selection} id={p.id} label={p.name} />}
-                <TableCell className="max-w-72 pl-4">
-                  <div className="truncate font-medium">{p.name}</div>
-                  <div className="font-mono text-xs text-muted-foreground">
-                    {p.sku}
-                    {p.unit && <span className="font-sans"> · {p.unit}</span>}
+                <TableCell className="max-w-80 pl-4">
+                  <div className="flex items-center gap-3">
+                    {p.images[0] ? (
+                      <ProductImage path={p.images[0]} className="size-10 shrink-0 rounded-md border bg-white" />
+                    ) : (
+                      <div className="size-10 shrink-0 rounded-md border border-dashed" aria-hidden />
+                    )}
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{p.name}</div>
+                      <div className="font-mono text-xs text-muted-foreground">
+                        {p.sku}
+                        {p.unit && <span className="font-sans"> · {p.unit}</span>}
+                      </div>
+                    </div>
                   </div>
                 </TableCell>
-                <TableCell className="hidden font-mono text-sm text-muted-foreground md:table-cell">
-                  {p.barcode ?? '—'}
+                <TableCell className="hidden md:table-cell">
+                  {p.barcode ? (
+                    <Barcode value={p.barcode} className="w-44" svgClassName="h-8" />
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   <PriceBlock product={p} />
@@ -397,8 +413,11 @@ function ProductCard({ product: p, actions }: { product: Product; actions: Produ
         </div>
       </button>
 
-      <div className="px-4 tabular-nums">
+      <div className="flex items-end justify-between gap-3 px-4 tabular-nums">
         <PriceBlock product={p} large />
+        {p.images[0] && (
+          <ProductImage path={p.images[0]} alt={p.name} className="size-16 shrink-0 rounded-md border bg-white" />
+        )}
       </div>
 
       <div className="mt-auto flex items-center justify-between gap-2 border-t px-4 pt-3">

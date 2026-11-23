@@ -63,7 +63,7 @@ export interface Rack {
   updated_at: string
 }
 
-export type ElementType = 'text' | 'price' | 'barcode' | 'qrcode' | 'rect' | 'line'
+export type ElementType = 'text' | 'price' | 'barcode' | 'qrcode' | 'rect' | 'line' | 'image'
 
 export interface TemplateElement {
   id: string
@@ -136,6 +136,8 @@ export interface Product {
   promo: string | null
   url: string | null
   extra: Record<string, string | number>
+  /** Relative paths of product images (first = main image); files are served from /media/<path>. */
+  images: string[]
   label_count: number
   pending_changes: number
   next_change_at: string | null

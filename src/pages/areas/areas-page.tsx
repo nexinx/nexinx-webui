@@ -26,6 +26,7 @@ import { AreaFormDialog } from './area-form-dialog'
 import { t, tk } from '@/i18n'
 import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
 import { useSelection } from '@/hooks/use-selection'
+import { RefreshButton } from '@/components/common/refresh-button'
 
 const PAGE_SIZE = 20
 
@@ -75,6 +76,7 @@ export default function AreasPage() {
 
       <div className="flex items-center gap-2">
         <SearchInput value={search} onChange={setSearch} placeholder={t('Search name, code, location…')} />
+        <RefreshButton queryKey="areas" />
       </div>
 
       <Card className="overflow-hidden py-0">

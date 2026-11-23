@@ -7,10 +7,13 @@ import { cn } from '@/lib/utils'
 export function Barcode({
   value,
   className,
+  svgClassName = 'h-12',
   barHeight = 36,
 }: {
   value: string
   className?: string
+  /** Height of the bars area (Tailwind class). */
+  svgClassName?: string
   barHeight?: number
 }) {
   const encoded = useMemo(() => encodeBarcode(value), [value])
@@ -38,7 +41,7 @@ export function Barcode({
       <svg
         viewBox={`0 0 ${width} ${barHeight}`}
         preserveAspectRatio="none"
-        className="h-12 w-full rounded-sm bg-white"
+        className={cn('w-full rounded-sm bg-white', svgClassName)}
         role="img"
         aria-label={`${encoded.kind} ${value}`}
         shapeRendering="crispEdges"

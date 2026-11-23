@@ -24,6 +24,7 @@ import type { JobStatus } from '@/lib/types'
 
 import { ScheduledChanges } from './scheduled-changes'
 import { t } from '@/i18n'
+import { RefreshButton } from '@/components/common/refresh-button'
 
 const PAGE_SIZE = 25
 const FILTERS = ['status'] as const
@@ -128,6 +129,7 @@ function SentUpdates() {
             ))}
           </SelectContent>
         </Select>
+        <RefreshButton queryKey="jobs" />
       </div>
 
       <Card className="overflow-hidden py-0">

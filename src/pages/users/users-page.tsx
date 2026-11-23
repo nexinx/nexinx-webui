@@ -28,6 +28,7 @@ import { UserFormDialog } from './user-form-dialog'
 import { t, tk } from '@/i18n'
 import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
 import { useSelection } from '@/hooks/use-selection'
+import { RefreshButton } from '@/components/common/refresh-button'
 
 const PAGE_SIZE = 20
 const FILTERS = ['role', 'active'] as const
@@ -103,6 +104,7 @@ export default function UsersPage() {
             <SelectItem value="false">{t('Inactive')}</SelectItem>
           </SelectContent>
         </Select>
+        <RefreshButton queryKey="users" />
       </div>
 
       <Card className="overflow-hidden py-0">

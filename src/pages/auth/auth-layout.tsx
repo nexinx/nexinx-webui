@@ -35,7 +35,7 @@ const YEAR = new Date().getFullYear()
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-svh lg:grid-cols-2">
+    <div className="grid min-h-svh bg-white lg:grid-cols-2 dark:bg-background">
       <div className="flex flex-col p-6 md:p-10">
         <div className="flex items-center justify-between">
           <Logo />

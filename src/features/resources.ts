@@ -148,6 +148,7 @@ export interface ProductInput {
   url?: string | null
   description?: string | null
   extra?: Record<string, string>
+  images?: string[]
 }
 
 export interface LabelInput {
@@ -467,6 +468,34 @@ export function useReschedule() {
     mutationFn: async ({ id, runAt }: { id: string; runAt: string }) =>
       (await api.patch<ScheduledChange>(`/schedules/${id}`, { run_at: runAt })).data,
     onSuccess: invalidate,
+  })
+}
+
+/** A stored product image as an object URL. Files never change (unique timestamp names), so cache them. */
+export function useMediaUrl(path: string | null) {
+  return useQuery({
+    queryKey: ['media', path],
+    queryFn: async () => URL.createObjectURL((await api.get<Blob>(`/media/${path}`, { responseType: 'blob' })).data),
+    enabled: !!path,
+    staleTime: Infinity,
+    gcTime: 10 * 60_000,
+    retry: false,
+  })
+}
+
+/** Upload product images; returns stored paths (attach them to a product with `images`). */
+export function useUploadProductImages() {
+  return useMutation({
+    mutationFn: async (files: File[]) => {
+      const form = new FormData()
+      for (const f of files) form.append('files', f)
+      return (
+        await api.post<{ paths: string[]; errors: string[] }>('/media/products', form, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          timeout: 120_000,
+        })
+      ).data
+    },
   })
 }
 

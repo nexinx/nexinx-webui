@@ -27,6 +27,7 @@ import {
 import { useAuth } from '@/hooks/use-auth'
 import { isAdmin } from '@/lib/permissions'
 import { t, tk } from '@/i18n'
+import { cn } from '@/lib/utils'
 
 interface NavItem {
   title: string
@@ -48,6 +49,17 @@ const NAV: NavItem[] = [
   { title: tk('Users'), to: '/users', icon: UsersIcon, adminOnly: true },
 ]
 
+/** Collapsed sidebar: icon on top, small caption underneath. */
+const COMPACT_ITEM = [
+  'group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-auto! group-data-[collapsible=icon]:w-full!',
+  'group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:px-1! group-data-[collapsible=icon]:py-2!',
+  'group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:text-center',
+  'group-data-[collapsible=icon]:[&_svg]:size-5',
+  'group-data-[collapsible=icon]:[&>span:last-child]:w-full group-data-[collapsible=icon]:[&>span:last-child]:whitespace-normal',
+  'group-data-[collapsible=icon]:[&>span:last-child]:text-[10px] group-data-[collapsible=icon]:[&>span:last-child]:leading-tight',
+  'group-data-[collapsible=icon]:[&>span:last-child]:hyphens-auto group-data-[collapsible=icon]:[&>span:last-child]:break-words',
+].join(' ')
+
 export function AppSidebar() {
   const { user } = useAuth()
   const { pathname } = useLocation()
@@ -58,7 +70,7 @@ export function AppSidebar() {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
+            <SidebarMenuButton size="lg" asChild className="group-data-[collapsible=icon]:mx-auto">
               <Link to="/dashboard" aria-label={t('Nexinx ePaper home')}>
                 <Logo />
               </Link>
@@ -82,8 +94,10 @@ export function AppSidebar() {
                     <SidebarMenuButton
                       asChild
                       isActive={active}
-                      tooltip={t(item.title)}
-                      className="data-active:bg-transparent data-active:font-semibold data-active:text-primary data-active:hover:bg-sidebar-accent data-active:hover:text-primary"
+                      className={cn(
+                        'data-active:bg-transparent data-active:font-semibold data-active:text-primary data-active:hover:bg-sidebar-accent data-active:hover:text-primary',
+                        COMPACT_ITEM,
+                      )}
                     >
                       <NavLink to={item.to} onClick={() => setOpenMobile(false)}>
                         <item.icon />

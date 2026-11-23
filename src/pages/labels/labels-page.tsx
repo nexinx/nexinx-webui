@@ -12,7 +12,7 @@ import {
   UnlinkIcon,
   UploadIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -47,6 +47,7 @@ import { canManage } from '@/lib/permissions'
 import { setNavDirection } from '@/lib/transition'
 import type { Label, LabelStatus } from '@/lib/types'
 
+import { EpaperDevice } from './epaper-device'
 import { LabelBindDialog } from './label-bind-dialog'
 import { LabelDetailsSheet } from './label-details-sheet'
 import { LabelImportDialog } from './label-import-dialog'
@@ -54,9 +55,17 @@ import { LabelEditDialog, LabelRegisterDialog } from './label-register-dialog'
 import { t, tk } from '@/i18n'
 import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
 import { useSelection } from '@/hooks/use-selection'
+import { RefreshButton } from '@/components/common/refresh-button'
+import { Barcode } from '@/components/common/barcode'
+import { ViewToggle } from '@/components/common/view-toggle'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useViewMode } from '@/hooks/use-view-mode'
+import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 20
 const FILTERS = ['status', 'station', 'size', 'bound'] as const
+const GRID = 'grid gap-[30px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
 
 export default function LabelsPage() {
   const { user } = useAuth()
@@ -64,6 +73,7 @@ export default function LabelsPage() {
   const { page, search, debouncedSearch, filters, setPage, setSearch, setFilter } = useListState(FILTERS)
   const [params, setParams] = useSearchParams()
   const stations = useStationOptions()
+  const [view, setView] = useViewMode('labels')
 
   const { data, isLoading, isFetching } = labelsApi.useList({
     page,
@@ -120,6 +130,58 @@ export default function LabelsPage() {
   }
 
   const colCount = (manage ? 7 : 6) + (manage ? 1 : 0)
+
+  const actionsFor = (label: Label) => (
+    <RowActions
+      label={label.tag_id}
+      onEdit={() => setEditing(label)}
+      onDelete={() => setDeleting(label)}
+      extra={[
+        { label: t('Details'), icon: EyeIcon, onSelect: () => openDetails(label.id) },
+        {
+          label: label.product ? t('Change product') : t('Assign product'),
+          icon: PackageIcon,
+          onSelect: () => setBinding(label),
+        },
+        {
+          label: t('Send again'),
+          icon: SendIcon,
+          onSelect: () => run(() => push.mutateAsync(label.id), t('Update queued')),
+        },
+        ...(label.product
+          ? [
+              {
+                label: t('Unassign'),
+                icon: UnlinkIcon,
+                onSelect: () => run(() => unbind.mutateAsync({ id: label.id }), `${label.tag_id} unassigned`),
+              },
+            ]
+          : []),
+      ]}
+    />
+  )
+
+  const empty = (
+    <EmptyState
+      icon={TagsIcon}
+      title={filtered ? t('No matching labels') : t('No labels yet')}
+      description={
+        filtered
+          ? t('Try adjusting your filters.')
+          : t('Register labels by scanning the barcode on their back, then assign products.')
+      }
+      action={
+        manage &&
+        !filtered && (
+          <Button asChild>
+            <Link to="/scan" viewTransition onClick={() => setNavDirection('forward')}>
+              <ScanLineIcon /> {t('Scan & assign')}
+            </Link>
+          </Button>
+        )
+      }
+    />
+  )
 
   return (
     <div className="space-y-6">
@@ -224,130 +286,98 @@ export default function LabelsPage() {
             </SelectContent>
           </Select>
         </div>
+        <RefreshButton queryKey="labels" />
+        <ViewToggle value={view} onChange={setView} className="lg:ml-auto" />
       </div>
 
-      <Card className="overflow-hidden py-0">
-        <Table aria-busy={isFetching}>
-          <TableHeader>
-            <TableRow className="bg-muted/40">
-              {manage && <SelectAllHead selection={selection} />}
-              <TableHead className="pl-4">{t('Label')}</TableHead>
-              <TableHead>{t('Product')}</TableHead>
-              <TableHead className="hidden md:table-cell">{t('Location')}</TableHead>
-              <TableHead className="hidden xl:table-cell">{t('Station')}</TableHead>
-              <TableHead>{t('Status')}</TableHead>
-              <TableHead className="hidden lg:table-cell">{t('Updated')}</TableHead>
-              {manage && <TableHead className="w-12" />}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableSkeleton cols={colCount} />
-            ) : !data?.items.length ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={colCount}>
-                  <EmptyState
-                    icon={TagsIcon}
-                    title={filtered ? t('No matching labels') : t('No labels yet')}
-                    description={
-                      filtered
-                        ? t('Try adjusting your filters.')
-                        : t('Register labels by scanning the barcode on their back, then assign products.')
-                    }
-                    action={
-                      manage &&
-                      !filtered && (
-                        <Button asChild>
-                          <Link to="/scan" viewTransition onClick={() => setNavDirection('forward')}>
-                            <ScanLineIcon /> {t('Scan & assign')}
-                          </Link>
-                        </Button>
-                      )
-                    }
-                  />
-                </TableCell>
+      {view === 'grid' ? (
+        isLoading ? (
+          <div className={GRID}>
+            {Array.from({ length: 8 }, (_, i) => (
+              <Skeleton key={i} className="h-72 rounded-xl" />
+            ))}
+          </div>
+        ) : !data?.items.length ? (
+          <Card>{empty}</Card>
+        ) : (
+          <div className={cn(GRID, isFetching && 'opacity-70 transition-opacity')} aria-busy={isFetching}>
+            {data.items.map((label) => (
+              <LabelCard
+                key={label.id}
+                label={label}
+                manage={manage}
+                selected={selection.isSelected(label.id)}
+                onSelect={(v) => selection.toggle(label.id, v)}
+                onOpen={() => openDetails(label.id)}
+                actions={actionsFor(label)}
+              />
+            ))}
+          </div>
+        )
+      ) : (
+        <Card className="overflow-hidden py-0">
+          <Table aria-busy={isFetching}>
+            <TableHeader>
+              <TableRow className="bg-muted/40">
+                {manage && <SelectAllHead selection={selection} />}
+                <TableHead className="pl-4">{t('Label')}</TableHead>
+                <TableHead>{t('Product')}</TableHead>
+                <TableHead className="hidden md:table-cell">{t('Location')}</TableHead>
+                <TableHead className="hidden xl:table-cell">{t('Station')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead className="hidden lg:table-cell">{t('Updated')}</TableHead>
+                {manage && <TableHead className="w-12" />}
               </TableRow>
-            ) : (
-              data.items.map((label) => (
-                <TableRow key={label.id} className="cursor-pointer" onClick={() => openDetails(label.id)}>
-                  {manage && <SelectCell selection={selection} id={label.id} label={label.tag_id} />}
-                  <TableCell className="pl-4">
-                    <div className="font-mono font-medium">{label.tag_id}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {label.size}" · {label.color_mode.toUpperCase()}
-                    </div>
-                  </TableCell>
-                  <TableCell className="max-w-56">
-                    {label.product ? (
-                      <>
-                        <div className="truncate">{label.product.name}</div>
-                        <div className="text-xs text-muted-foreground tabular-nums">
-                          {formatPrice(label.product.price, label.product.currency)} · {label.product.sku}
-                        </div>
-                      </>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground md:table-cell">{formatLocation(label)}</TableCell>
-                  <TableCell className="hidden text-muted-foreground xl:table-cell">
-                    {label.station?.name ?? t('Auto')}
-                  </TableCell>
-                  <TableCell>
-                    {label.last_error ? (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span>
-                            <LabelStatusBadge status={label.status} />
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent className="max-w-xs">{label.last_error}</TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      <LabelStatusBadge status={label.status} />
-                    )}
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground lg:table-cell">
-                    {timeAgo(label.updated_at)}
-                  </TableCell>
-                  {manage && (
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <RowActions
-                        label={label.tag_id}
-                        onEdit={() => setEditing(label)}
-                        onDelete={() => setDeleting(label)}
-                        extra={[
-                          { label: t('Details'), icon: EyeIcon, onSelect: () => openDetails(label.id) },
-                          {
-                            label: label.product ? t('Change product') : t('Assign product'),
-                            icon: PackageIcon,
-                            onSelect: () => setBinding(label),
-                          },
-                          {
-                            label: t('Send again'),
-                            icon: SendIcon,
-                            onSelect: () => run(() => push.mutateAsync(label.id), t('Update queued')),
-                          },
-                          ...(label.product
-                            ? [
-                                {
-                                  label: t('Unassign'),
-                                  icon: UnlinkIcon,
-                                  onSelect: () =>
-                                    run(() => unbind.mutateAsync({ id: label.id }), `${label.tag_id} unassigned`),
-                                },
-                              ]
-                            : []),
-                        ]}
-                      />
-                    </TableCell>
-                  )}
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableSkeleton cols={colCount} />
+              ) : !data?.items.length ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={colCount}>{empty}</TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+              ) : (
+                data.items.map((label) => (
+                  <TableRow key={label.id} className="cursor-pointer" onClick={() => openDetails(label.id)}>
+                    {manage && <SelectCell selection={selection} id={label.id} label={label.tag_id} />}
+                    <TableCell className="pl-4">
+                      <Barcode value={label.tag_id} className="w-44" svgClassName="h-8" />
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        {label.size}" · {label.color_mode.toUpperCase()}
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-56">
+                      {label.product ? (
+                        <>
+                          <div className="truncate">{label.product.name}</div>
+                          <div className="text-xs text-muted-foreground tabular-nums">
+                            {formatPrice(label.product.price, label.product.currency)} · {label.product.sku}
+                          </div>
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground md:table-cell">
+                      {formatLocation(label)}
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground xl:table-cell">
+                      {label.station?.name ?? t('Auto')}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge label={label} />
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground lg:table-cell">
+                      {timeAgo(label.updated_at)}
+                    </TableCell>
+                    {manage && <TableCell onClick={(e) => e.stopPropagation()}>{actionsFor(label)}</TableCell>}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
 
       {data && (
         <DataPagination
@@ -396,5 +426,101 @@ export default function LabelsPage() {
         loading={del.isPending}
       />
     </div>
+  )
+}
+
+function StatusBadge({ label }: { label: Label }) {
+  if (!label.last_error) return <LabelStatusBadge status={label.status} />
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span>
+          <LabelStatusBadge status={label.status} />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs">{label.last_error}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+function LabelCard({
+  label,
+  manage,
+  selected,
+  onSelect,
+  onOpen,
+  actions,
+}: {
+  label: Label
+  manage: boolean
+  selected: boolean
+  onSelect: (selected: boolean) => void
+  onOpen: () => void
+  actions: ReactNode
+}) {
+  const p = label.product
+  return (
+    <Card className={cn('relative gap-2.5 py-3 transition-shadow hover:shadow-md', selected && 'ring-2 ring-primary')}>
+      <div className="flex items-start gap-2 px-4">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          <StatusBadge label={label} />
+          <span className="text-xs text-muted-foreground">
+            {label.size}" · {label.color_mode.toUpperCase()}
+          </span>
+        </div>
+        {manage && (
+          <div className="-mt-1.5 flex items-center gap-1">
+            {actions}
+            <Checkbox
+              className="size-5 rounded-full"
+              checked={selected}
+              onCheckedChange={(v) => onSelect(v === true)}
+              aria-label={t('Select {name}', { name: label.tag_id })}
+            />
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        className="group/device flex h-36 cursor-pointer items-center justify-center bg-muted/40 px-6 dark:bg-muted/20"
+        onClick={onOpen}
+        title={t('Details')}
+        aria-label={t('Open {name}', { name: label.tag_id })}
+      >
+        <EpaperDevice
+          label={label}
+          className="transition-transform duration-200 group-hover/device:-translate-y-0.5 group-hover/device:scale-[1.02]"
+        />
+      </button>
+
+      <button
+        type="button"
+        className="group/title min-w-0 cursor-pointer px-4 text-left"
+        onClick={onOpen}
+        title={t('Details')}
+      >
+        <div
+          className={cn(
+            'truncate text-base leading-6 font-semibold transition-colors group-hover/title:text-primary',
+            !p && 'text-muted-foreground',
+          )}
+        >
+          {p ? p.name : t('Not assigned')}
+        </div>
+        <div className="truncate text-xs text-muted-foreground tabular-nums">
+          {p && (
+            <>
+              <span className="font-mono">{p.sku}</span> · {formatPrice(p.price, p.currency)} ·{' '}
+            </>
+          )}
+          {formatLocation(label)} · {label.station?.name ?? t('Auto')} · {timeAgo(label.updated_at)}
+        </div>
+      </button>
+
+      <div className="mt-auto border-t px-4 pt-2.5">
+        <Barcode value={label.tag_id} svgClassName="h-9" />
+      </div>
+    </Card>
   )
 }

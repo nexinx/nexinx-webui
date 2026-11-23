@@ -12,6 +12,7 @@ import {
   SaveIcon,
   Trash2Icon,
   TypeIcon,
+  ImageIcon,
   type LucideIcon,
 } from 'lucide-react'
 import {
@@ -66,6 +67,7 @@ const ELEMENT_ICONS: Record<ElementType, LucideIcon> = {
   qrcode: QrCodeIcon,
   rect: BoxIcon,
   line: MinusIcon,
+  image: ImageIcon,
 }
 
 const EMPTY_DRAFT: TemplateInput = {
@@ -668,7 +670,7 @@ function ElementPanel({
   onDelete: () => void
 }) {
   const hasText = el.type === 'text' || el.type === 'price'
-  const hasContent = el.type !== 'rect' && el.type !== 'line'
+  const hasContent = el.type !== 'rect' && el.type !== 'line' && el.type !== 'image'
   const hasFill = hasText || el.type === 'rect'
 
   return (
@@ -683,6 +685,27 @@ function ElementPanel({
       </CardHeader>
       <CardContent>
         <fieldset disabled={readOnly} className="grid gap-4">
+          {el.type === 'image' && (
+            <Field
+              label={t('Which image')}
+              htmlFor="el-image"
+              hint={t('Shows the product image. Add images in the product dialog; the first one is the main image.')}
+            >
+              <Select value={el.content || '{image}'} onValueChange={(content) => onChange({ content })}>
+                <SelectTrigger id="el-image" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="{image}">{t('Main image')}</SelectItem>
+                  {[2, 3, 4, 5].map((n) => (
+                    <SelectItem key={n} value={`{image_${n}}`}>
+                      {t('Image {n}', { n })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
           {hasContent && (
             <Field
               label={el.type === 'barcode' || el.type === 'qrcode' ? t('Data') : t('Content')}
@@ -765,7 +788,7 @@ function ElementPanel({
             </div>
           )}
 
-          <div className="flex flex-wrap gap-6">
+          <div className={cn('flex flex-wrap gap-6', el.type === 'image' && 'hidden')}>
             <InkPicker
               label={el.type === 'rect' ? t('Border') : t('Colour')}
               value={el.color}

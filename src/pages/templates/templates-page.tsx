@@ -170,8 +170,9 @@ export default function TemplatesPage() {
               )}
             >
               {manage && (
-                <div className="absolute top-3 left-3 z-10 rounded-sm bg-card">
+                <div className="absolute top-3 right-3 z-10 rounded-full bg-card">
                   <Checkbox
+                    className="size-5 rounded-full"
                     checked={selection.isSelected(tpl.id)}
                     onCheckedChange={(v) => selection.toggle(tpl.id, v === true)}
                     aria-label={t('Select {name}', { name: tpl.name })}
