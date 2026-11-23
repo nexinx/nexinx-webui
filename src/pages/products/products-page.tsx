@@ -1,4 +1,4 @@
-import { DownloadIcon, PackageIcon, PlusIcon, TagsIcon, UploadIcon } from 'lucide-react'
+import { CalendarClockIcon, DownloadIcon, ListIcon, PackageIcon, PlusIcon, TagsIcon, UploadIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -15,16 +15,18 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { downloadFile, productsApi, useProductCategories } from '@/features/resources'
 import { useAuth } from '@/hooks/use-auth'
 import { useListState } from '@/hooks/use-list-state'
 import { getErrorMessage } from '@/lib/api'
-import { formatPrice } from '@/lib/format'
+import { formatDateTime, formatPrice } from '@/lib/format'
 import { canManage } from '@/lib/permissions'
 import type { Product } from '@/lib/types'
 
 import { ProductFormDialog } from './product-form-dialog'
 import { ProductImportDialog } from './product-import-dialog'
+import { ProductLabelsDialog } from './product-labels-dialog'
 
 const PAGE_SIZE = 20
 const FILTERS = ['category', 'bound'] as const
@@ -50,6 +52,7 @@ export default function ProductsPage() {
   const [importOpen, setImportOpen] = useState(false)
   const [editing, setEditing] = useState<Product | null>(null)
   const [deleting, setDeleting] = useState<Product | null>(null)
+  const [labelsFor, setLabelsFor] = useState<Product | null>(null)
   const filtered = !!debouncedSearch || filters.category !== 'all' || filters.bound !== 'all'
 
   // /products?new=1 (linked from Scan when a product is unknown) opens the create dialog.
@@ -97,7 +100,7 @@ export default function ProductsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Products"
-        description="Items and prices shown on labels. Changing a price updates its labels automatically."
+        description="Items and prices shown on labels. Change a price now or schedule it; labels follow automatically."
         actions={
           manage && (
             <>
@@ -202,12 +205,39 @@ export default function ProductsPage() {
                         {formatPrice(p.old_price, p.currency)}
                       </div>
                     )}
+                    {p.next_change_at && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Link
+                            to="/updates?tab=scheduled"
+                            className="mt-0.5 inline-flex items-center gap-1 text-xs text-sky-700 dark:text-sky-400"
+                          >
+                            <CalendarClockIcon className="size-3" />
+                            Scheduled
+                          </Link>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {p.pending_changes} change(s) scheduled, next on {formatDateTime(p.next_change_at)}
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
                     {p.category ? <Badge variant="outline">{p.category}</Badge> : '—'}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {p.label_count > 0 ? (
+                    {manage ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={p.label_count ? 'tabular-nums' : 'text-muted-foreground tabular-nums'}
+                        onClick={() => setLabelsFor(p)}
+                        aria-label={`Labels of ${p.name}: ${p.label_count}`}
+                      >
+                        <TagsIcon />
+                        {p.label_count}
+                      </Button>
+                    ) : p.label_count > 0 ? (
                       <Link
                         to={`/labels?q=${encodeURIComponent(p.sku)}`}
                         className="underline-offset-4 hover:underline"
@@ -227,17 +257,27 @@ export default function ProductsPage() {
                           setFormOpen(true)
                         }}
                         onDelete={() => setDeleting(p)}
-                        extra={
-                          p.label_count
+                        extra={[
+                          { label: 'Assign / unassign labels', icon: TagsIcon, onSelect: () => setLabelsFor(p) },
+                          ...(p.label_count
                             ? [
                                 {
-                                  label: 'Show labels',
-                                  icon: TagsIcon,
+                                  label: 'Show in label list',
+                                  icon: ListIcon,
                                   onSelect: () => navigate(`/labels?q=${encodeURIComponent(p.sku)}`),
                                 },
                               ]
-                            : []
-                        }
+                            : []),
+                          ...(p.pending_changes
+                            ? [
+                                {
+                                  label: 'Scheduled changes',
+                                  icon: CalendarClockIcon,
+                                  onSelect: () => navigate('/updates?tab=scheduled'),
+                                },
+                              ]
+                            : []),
+                        ]}
                       />
                     </TableCell>
                   )}
@@ -265,6 +305,7 @@ export default function ProductsPage() {
         product={wantsNew ? null : editing}
       />
       <ProductImportDialog open={importOpen} onOpenChange={setImportOpen} />
+      <ProductLabelsDialog product={labelsFor} onOpenChange={(o) => !o && setLabelsFor(null)} />
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}

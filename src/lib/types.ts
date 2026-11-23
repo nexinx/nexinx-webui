@@ -137,6 +137,8 @@ export interface Product {
   url: string | null
   extra: Record<string, string | number>
   label_count: number
+  pending_changes: number
+  next_change_at: string | null
   created_at: string
   updated_at: string
 }
@@ -249,7 +251,34 @@ export interface ImportResult {
   updated: number
   unchanged: number
   labels_queued: number
+  scheduled: number
   errors: string[]
+}
+
+export interface LabelImportResult {
+  created: number
+  updated: number
+  assigned: number
+  unchanged: number
+  labels_queued: number
+  errors: string[]
+}
+
+export type ScheduleStatus = 'pending' | 'applied' | 'cancelled' | 'failed'
+
+export interface ScheduledChange {
+  id: string
+  product_id: string
+  product: { id: string; sku: string; name: string; price: string; currency: string } | null
+  changes: Record<string, unknown>
+  previous: Record<string, unknown>
+  run_at: string
+  status: ScheduleStatus
+  error: string | null
+  applied_at: string | null
+  labels_queued: number
+  created_by: { id: string; full_name: string } | null
+  created_at: string
 }
 
 export interface SlotCell {

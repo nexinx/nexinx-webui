@@ -1,5 +1,8 @@
 import {
+  ChevronDownIcon,
+  DownloadIcon,
   EyeIcon,
+  FileSpreadsheetIcon,
   PackageIcon,
   PlusIcon,
   RotateCwIcon,
@@ -7,6 +10,7 @@ import {
   SendIcon,
   TagsIcon,
   UnlinkIcon,
+  UploadIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -22,10 +26,18 @@ import { SearchInput } from '@/components/common/search-input'
 import { TableSkeleton } from '@/components/common/table-skeleton'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { labelsApi, usePushLabel, useRetryFailed, useStationOptions, useUnbindLabel } from '@/features/resources'
+import {
+  downloadFile,
+  labelsApi,
+  usePushLabel,
+  useRetryFailed,
+  useStationOptions,
+  useUnbindLabel,
+} from '@/features/resources'
 import { useAuth } from '@/hooks/use-auth'
 import { useListState } from '@/hooks/use-list-state'
 import { getErrorMessage } from '@/lib/api'
@@ -37,6 +49,7 @@ import type { Label, LabelStatus } from '@/lib/types'
 
 import { LabelBindDialog } from './label-bind-dialog'
 import { LabelDetailsSheet } from './label-details-sheet'
+import { LabelImportDialog } from './label-import-dialog'
 import { LabelEditDialog, LabelRegisterDialog } from './label-register-dialog'
 
 const PAGE_SIZE = 20
@@ -64,6 +77,7 @@ export default function LabelsPage() {
   const retryFailed = useRetryFailed()
 
   const [registerOpen, setRegisterOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [binding, setBinding] = useState<Label | null>(null)
   const [editing, setEditing] = useState<Label | null>(null)
   const [deleting, setDeleting] = useState<Label | null>(null)
@@ -123,6 +137,23 @@ export default function LabelsPage() {
               >
                 <RotateCwIcon /> Retry failed
               </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline">
+                    <FileSpreadsheetIcon /> CSV <ChevronDownIcon />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setImportOpen(true)}>
+                    <UploadIcon /> Import labels…
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => run(() => downloadFile('/labels/export.csv', 'labels.csv'), 'Labels exported')}
+                  >
+                    <DownloadIcon /> Export labels
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Button variant="outline" onClick={() => setRegisterOpen(true)}>
                 <PlusIcon /> Register
               </Button>
@@ -323,6 +354,7 @@ export default function LabelsPage() {
         />
       )}
 
+      <LabelImportDialog open={importOpen} onOpenChange={setImportOpen} />
       <LabelRegisterDialog open={registerOpen} onOpenChange={setRegisterOpen} />
       <LabelBindDialog open={!!binding} onOpenChange={(o) => !o && setBinding(null)} label={binding} />
       <LabelEditDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} label={editing} />

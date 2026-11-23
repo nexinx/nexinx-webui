@@ -17,7 +17,7 @@ function Barcode({ el }: { el: TemplateElement }) {
   let x = 0
   let i = 0
   while (x < el.width - unit) {
-    const w = unit * (((seed >> i % 24) & 3) + 1)
+    const w = unit * (((seed >> (i % 24)) & 3) + 1)
     if (i % 2 === 0) bars.push({ x, w })
     x += w
     i++
@@ -50,8 +50,7 @@ function QrCode({ el }: { el: TemplateElement }) {
   const size = Math.min(el.width, el.height)
   const cell = size / n
   const seed = hash(el.content || el.id)
-  const finder = (r: number, c: number) =>
-    (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7)
+  const finder = (r: number, c: number) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7)
   const cells: { r: number; c: number }[] = []
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {

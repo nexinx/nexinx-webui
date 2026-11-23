@@ -151,7 +151,9 @@ export default function UsersPage() {
                   <TableCell className="hidden text-muted-foreground md:table-cell">
                     {u.last_login_at ? timeAgo(u.last_login_at) : 'Never'}
                   </TableCell>
-                  <TableCell className="hidden text-muted-foreground lg:table-cell">{formatDate(u.created_at)}</TableCell>
+                  <TableCell className="hidden text-muted-foreground lg:table-cell">
+                    {formatDate(u.created_at)}
+                  </TableCell>
                   <TableCell>
                     <RowActions
                       label={u.full_name}

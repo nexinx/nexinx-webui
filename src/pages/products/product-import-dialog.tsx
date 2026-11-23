@@ -2,6 +2,7 @@ import { FileUpIcon, Loader2Icon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { SchedulePicker } from '@/components/common/schedule-picker'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,6 +14,8 @@ import {
 } from '@/components/ui/dialog'
 import { useImportProducts } from '@/features/resources'
 import { getErrorMessage } from '@/lib/api'
+import { formatDateTime } from '@/lib/format'
+import { defaultSchedule, scheduleToIso, type ScheduleValue } from '@/lib/schedule'
 import type { ImportResult } from '@/lib/types'
 
 const SAMPLE_CSV =
@@ -34,6 +37,8 @@ function ImportForm({ onClose }: { onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [when, setWhen] = useState<ScheduleValue>(defaultSchedule)
+  const [whenError, setWhenError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const downloadSample = () => {
@@ -48,10 +53,21 @@ function ImportForm({ onClose }: { onClose: () => void }) {
   const submit = async () => {
     if (!file) return setError('Choose a CSV file')
     setError(null)
+    let applyAt: string | null
     try {
-      const res = await importer.mutateAsync(file)
+      applyAt = scheduleToIso(when)
+      setWhenError(null)
+    } catch (err) {
+      return setWhenError((err as Error).message)
+    }
+    try {
+      const res = await importer.mutateAsync({ file, applyAt })
       setResult(res)
-      toast.success(`Import done: ${res.created} created, ${res.updated} updated`)
+      toast.success(
+        res.scheduled
+          ? `Import done: ${res.scheduled} change(s) scheduled for ${formatDateTime(applyAt)}`
+          : `Import done: ${res.created} created, ${res.updated} updated`,
+      )
     } catch (err) {
       setError(getErrorMessage(err))
     }
@@ -93,12 +109,34 @@ function ImportForm({ onClose }: { onClose: () => void }) {
         Download a template CSV
       </button>
 
+      <div className="grid gap-2">
+        <p className="text-sm font-medium">When should changed prices go live?</p>
+        <SchedulePicker
+          id="import-when"
+          value={when}
+          onChange={setWhen}
+          nowLabel="Now"
+          laterLabel="Schedule"
+          error={whenError}
+        />
+        {when.mode === 'later' && (
+          <p className="text-xs text-muted-foreground">
+            New products are created right away. Changes to existing products wait until the chosen time.
+          </p>
+        )}
+      </div>
+
       {result && (
         <div className="space-y-2 rounded-lg bg-muted/40 p-3 text-sm">
           <p>
             <strong>{result.created}</strong> created, <strong>{result.updated}</strong> updated,{' '}
-            <strong>{result.unchanged}</strong> unchanged · <strong>{result.labels_queued}</strong> label update(s)
-            queued
+            <strong>{result.unchanged}</strong> unchanged
+            {result.scheduled > 0 && (
+              <>
+                , <strong>{result.scheduled}</strong> scheduled
+              </>
+            )}{' '}
+            · <strong>{result.labels_queued}</strong> label update(s) queued
           </p>
           {result.errors.length > 0 && (
             <ul className="max-h-32 list-disc overflow-y-auto pl-5 text-destructive">

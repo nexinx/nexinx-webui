@@ -70,20 +70,28 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAV.filter((i) => !i.adminOnly || isAdmin(user)).map((item) => (
-                <SidebarMenuItem key={item.to}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={[item.to, ...(item.also ?? [])].some((p) => pathname.startsWith(p))}
-                    tooltip={item.title}
-                  >
-                    <NavLink to={item.to} onClick={() => setOpenMobile(false)}>
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {NAV.filter((i) => !i.adminOnly || isAdmin(user)).map((item) => {
+                const active = [item.to, ...(item.also ?? [])].some((p) => pathname.startsWith(p))
+                return (
+                  <SidebarMenuItem key={item.to}>
+                    {active && (
+                      // Selection bar on the sidebar's left edge (the group has 0.5rem padding).
+                      <span aria-hidden className="absolute inset-y-1.5 -left-2 w-1 rounded-r-full bg-primary" />
+                    )}
+                    <SidebarMenuButton
+                      asChild
+                      isActive={active}
+                      tooltip={item.title}
+                      className="data-active:bg-transparent data-active:font-semibold data-active:text-primary data-active:hover:bg-sidebar-accent data-active:hover:text-primary"
+                    >
+                      <NavLink to={item.to} onClick={() => setOpenMobile(false)}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

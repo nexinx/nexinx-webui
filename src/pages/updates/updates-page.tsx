@@ -1,5 +1,5 @@
 import { RotateCwIcon, SendIcon } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { JobStatusBadge } from '@/components/common/badges'
@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { useJobs, useJobsSummary, useRetryJob } from '@/features/resources'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useJobs, useJobsSummary, useRetryJob, useSchedulesSummary } from '@/features/resources'
 import { useAuth } from '@/hooks/use-auth'
 import { useListState } from '@/hooks/use-list-state'
 import { getErrorMessage } from '@/lib/api'
@@ -21,10 +22,51 @@ import { JOB_REASON_LABELS, JOB_STATUS_LABELS } from '@/lib/labels'
 import { canManage } from '@/lib/permissions'
 import type { JobStatus } from '@/lib/types'
 
+import { ScheduledChanges } from './scheduled-changes'
+
 const PAGE_SIZE = 25
 const FILTERS = ['status'] as const
 
 export default function UpdatesPage() {
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'scheduled' ? 'scheduled' : 'sent'
+  const scheduled = useSchedulesSummary()
+  const pending = scheduled.data?.pending ?? 0
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Label updates"
+        description="Images sent to labels over MQTT, and product changes scheduled for later. Refreshes automatically."
+      />
+      <Tabs
+        value={tab}
+        onValueChange={(v) => setParams(v === 'scheduled' ? { tab: v } : {}, { replace: true })}
+        className="gap-6"
+      >
+        <TabsList>
+          <TabsTrigger value="sent">Sent to labels</TabsTrigger>
+          <TabsTrigger value="scheduled">
+            Scheduled
+            {pending > 0 && (
+              <span className="ml-1 rounded-full bg-primary px-1.5 text-[11px] leading-4 font-medium text-primary-foreground tabular-nums">
+                {pending}
+              </span>
+            )}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="sent">
+          <SentUpdates />
+        </TabsContent>
+        <TabsContent value="scheduled">
+          <ScheduledChanges />
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
+
+function SentUpdates() {
   const { user } = useAuth()
   const manage = canManage(user)
   const { page, search, debouncedSearch, filters, setPage, setSearch, setFilter } = useListState(FILTERS)
@@ -50,11 +92,6 @@ export default function UpdatesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Label updates"
-        description="Every image sent to a label over MQTT, with the base station's result. Refreshes automatically."
-      />
-
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {(['queued', 'sent', 'success', 'failed', 'cancelled'] as JobStatus[]).map((s) => (
           <button

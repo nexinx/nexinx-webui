@@ -27,6 +27,7 @@ export const JOB_REASON_LABELS: Record<string, string> = {
   replace: 'Replaced',
   product_update: 'Product changed',
   template_update: 'Template changed',
+  scheduled: 'Scheduled change',
   manual: 'Manual',
 }
 

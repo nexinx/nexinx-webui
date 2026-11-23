@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2Icon, PlusIcon, XIcon } from 'lucide-react'
+import { CalendarClockIcon, Loader2Icon, PlusIcon, XIcon } from 'lucide-react'
 import { useEffect } from 'react'
-import { Controller, useFieldArray, useForm } from 'react-hook-form'
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { Field } from '@/components/common/field'
+import { SchedulePicker } from '@/components/common/schedule-picker'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -20,7 +22,9 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { productsApi, useProductCategories } from '@/features/resources'
 import { getErrorMessage } from '@/lib/api'
+import { formatDateTime } from '@/lib/format'
 import type { Product } from '@/lib/types'
+import { defaultSchedule, scheduleToIso } from '@/lib/schedule'
 import { optionalText } from '@/lib/validation'
 
 const money = z
@@ -59,6 +63,7 @@ const schema = z.object({
     )
     .max(30),
   push: z.boolean(),
+  when: z.object({ mode: z.enum(['now', 'later']), at: z.string() }),
 })
 type FormInput = z.input<typeof schema>
 type FormOutput = z.output<typeof schema>
@@ -86,6 +91,7 @@ export function ProductFormDialog({
     formState: { errors, isSubmitting },
   } = useForm<FormInput, unknown, FormOutput>({ resolver: zodResolver(schema) })
   const extra = useFieldArray({ control, name: 'extra' })
+  const whenMode = useWatch({ control, name: 'when.mode' })
 
   useEffect(() => {
     if (!open) return
@@ -105,13 +111,26 @@ export function ProductFormDialog({
       description: product?.description ?? '',
       extra: Object.entries(product?.extra ?? {}).map(([key, value]) => ({ key, value: String(value) })),
       push: true,
+      when: defaultSchedule(),
     })
   }, [open, product, reset])
 
-  const onSubmit = handleSubmit(async ({ extra: pairs, push, ...values }) => {
+  const onSubmit = handleSubmit(async ({ extra: pairs, push, when, ...values }) => {
     const payload = { ...values, extra: Object.fromEntries(pairs.map((p) => [p.key, p.value])) }
+    let applyAt: string | null = null
     try {
-      if (product) {
+      applyAt = product ? scheduleToIso(when) : null
+    } catch (err) {
+      setError('when', { message: (err as Error).message })
+      return
+    }
+    try {
+      if (product && applyAt) {
+        await update.mutateAsync({ id: product.id, data: { ...payload, apply_at: applyAt } })
+        toast.success(`Change scheduled for ${formatDateTime(applyAt)}`, {
+          description: 'Labels keep showing the current values until then.',
+        })
+      } else if (product) {
         await update.mutateAsync({ id: product.id, data: { ...payload, push } })
         toast.success(
           push && product.label_count ? `Product saved; ${product.label_count} label(s) updating` : 'Product saved',
@@ -130,11 +149,13 @@ export function ProductFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{editing ? 'Edit product' : 'New product'}</DialogTitle>
           <DialogDescription>
-            Fields are available in templates as placeholders, e.g. {'{product_name}'}, {'{price}'}, {'{unit_price}'}.
+            {editing
+              ? "Changes to what labels show (name, price, promo…) update this product's labels."
+              : 'Assign the product to labels afterwards from the product list or with Scan.'}
           </DialogDescription>
         </DialogHeader>
         <form id="product-form" onSubmit={onSubmit} className="grid gap-4" noValidate>
@@ -150,7 +171,7 @@ export function ProductFormDialog({
             <Field label="Price" htmlFor="p-price" error={errors.price?.message}>
               <Input id="p-price" inputMode="decimal" aria-invalid={!!errors.price} {...register('price')} />
             </Field>
-            <Field label="Regular price" htmlFor="p-old" error={errors.old_price?.message} hint="For promotions">
+            <Field label="Regular price" htmlFor="p-old" error={errors.old_price?.message}>
               <Input id="p-old" inputMode="decimal" {...register('old_price')} />
             </Field>
             <Field label="Currency" htmlFor="p-cur" error={errors.currency?.message}>
@@ -161,10 +182,10 @@ export function ProductFormDialog({
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-4">
-            <Field label="Unit" htmlFor="p-unit" hint="e.g. 1 L">
+            <Field label="Unit" htmlFor="p-unit">
               <Input id="p-unit" {...register('unit')} />
             </Field>
-            <Field label="Unit price" htmlFor="p-unitprice" hint="e.g. 2.49 / L">
+            <Field label="Unit price" htmlFor="p-unitprice">
               <Input id="p-unitprice" {...register('unit_price')} />
             </Field>
             <Field label="Category" htmlFor="p-cat">
@@ -180,7 +201,7 @@ export function ProductFormDialog({
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Promo text" htmlFor="p-promo" hint="e.g. SAVE 20%">
+            <Field label="Promo text" htmlFor="p-promo">
               <Input id="p-promo" {...register('promo')} />
             </Field>
             <Field label="Link (for QR codes)" htmlFor="p-url" className="sm:col-span-2">
@@ -204,11 +225,7 @@ export function ProductFormDialog({
                 <PlusIcon /> Add field
               </Button>
             </div>
-            {extra.fields.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                Extra data for templates, e.g. key <code>allergens</code> used as {'{allergens}'}.
-              </p>
-            )}
+
             {extra.fields.map((f, i) => (
               <div key={f.id} className="flex items-start gap-2">
                 <div className="w-40">
@@ -237,17 +254,54 @@ export function ProductFormDialog({
             ))}
           </div>
 
-          {editing && product.label_count > 0 && (
-            <label className="flex items-center gap-2 text-sm">
+          {editing && (
+            <div className="grid gap-3 rounded-lg border p-4">
+              <div className="space-y-1">
+                <p className="text-sm font-medium">When should the changes go live?</p>
+                <p className="text-xs text-muted-foreground">
+                  Choose “Later” for e.g. a new price from tomorrow morning. Until then the product and its{' '}
+                  {product.label_count} label(s) keep the current values.
+                </p>
+              </div>
               <Controller
                 control={control}
-                name="push"
+                name="when"
                 render={({ field }) => (
-                  <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
+                  <SchedulePicker
+                    id="p-when"
+                    value={field.value}
+                    onChange={field.onChange}
+                    nowLabel="Now"
+                    laterLabel="Schedule"
+                    error={errors.when?.message}
+                  />
                 )}
               />
-              Update the {product.label_count} label(s) showing this product
-            </label>
+              {whenMode === 'now' && product.label_count > 0 && (
+                <label className="flex items-center gap-2 text-sm">
+                  <Controller
+                    control={control}
+                    name="push"
+                    render={({ field }) => (
+                      <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
+                    )}
+                  />
+                  Update the {product.label_count} label(s) showing this product
+                </label>
+              )}
+              {product.pending_changes > 0 && product.next_change_at && (
+                <p className="flex items-start gap-2 rounded-md bg-muted/60 p-2.5 text-xs text-muted-foreground">
+                  <CalendarClockIcon className="mt-px size-4 shrink-0" />
+                  <span>
+                    {product.pending_changes} change(s) already scheduled, next on{' '}
+                    {formatDateTime(product.next_change_at)}.{' '}
+                    <Link to="/updates?tab=scheduled" className="underline underline-offset-4">
+                      View scheduled
+                    </Link>
+                  </span>
+                </p>
+              )}
+            </div>
           )}
         </form>
         <DialogFooter>
@@ -256,7 +310,7 @@ export function ProductFormDialog({
           </Button>
           <Button type="submit" form="product-form" disabled={isSubmitting}>
             {isSubmitting && <Loader2Icon className="animate-spin" />}
-            {editing ? 'Save changes' : 'Create product'}
+            {!editing ? 'Create product' : whenMode === 'later' ? 'Schedule change' : 'Save changes'}
           </Button>
         </DialogFooter>
       </DialogContent>

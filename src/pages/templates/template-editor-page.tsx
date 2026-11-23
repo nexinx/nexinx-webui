@@ -144,15 +144,12 @@ function TemplateEditor({ template }: { template: Template | null }) {
     setDraft((d) => ({ ...d, elements: fn(d.elements) }))
   }, [])
 
-  const updateElement = useCallback(
-    (id: string, patch: Partial<TemplateElement>) => {
-      setDraft((d) => {
-        const [w, h] = dimensions(d.size, d.orientation)
-        return { ...d, elements: d.elements.map((e) => (e.id === id ? fitElement({ ...e, ...patch }, w, h) : e)) }
-      })
-    },
-    [],
-  )
+  const updateElement = useCallback((id: string, patch: Partial<TemplateElement>) => {
+    setDraft((d) => {
+      const [w, h] = dimensions(d.size, d.orientation)
+      return { ...d, elements: d.elements.map((e) => (e.id === id ? fitElement({ ...e, ...patch }, w, h) : e)) }
+    })
+  }, [])
 
   const setCanvas = (patch: Partial<Pick<TemplateInput, 'size' | 'orientation' | 'color_mode'>>) => {
     setDraft((d) => {
@@ -450,7 +447,10 @@ function TemplateEditor({ template }: { template: Template | null }) {
                       <SelectContent>
                         {Object.entries(DISPLAY_SIZES).map(([s, [w, h]]) => (
                           <SelectItem key={s} value={s}>
-                            {s}&quot; <span className="text-muted-foreground">{w}×{h}</span>
+                            {s}&quot;{' '}
+                            <span className="text-muted-foreground">
+                              {w}×{h}
+                            </span>
                           </SelectItem>
                         ))}
                       </SelectContent>

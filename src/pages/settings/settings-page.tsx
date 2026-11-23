@@ -156,7 +156,7 @@ function PasswordCard() {
           </div>
         </CardContent>
         <CardFooter className="justify-end border-t">
-          <Button type="submit"  disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting && <Loader2Icon className="animate-spin" />}
             Change password
           </Button>

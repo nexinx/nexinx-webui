@@ -11,6 +11,7 @@ import type {
   DisplaySize,
   ImportResult,
   Label,
+  LabelImportResult,
   ListParams,
   MqttStatus,
   Page,
@@ -19,6 +20,7 @@ import type {
   Rack,
   RackSlots,
   ReplaceResult,
+  ScheduledChange,
   Station,
   Template,
   TemplateElement,
@@ -187,7 +189,9 @@ export interface BindInput extends LocationInput {
 }
 
 export interface ScanBindInput extends LocationInput {
-  product_code: string
+  /** Scanned barcode or SKU; or use product_id. */
+  product_code?: string
+  product_id?: string
   tag_id: string
   size?: string | null
   color_mode?: ColorMode
@@ -201,11 +205,11 @@ export const areasApi = createResource<Area, AreaInput>('areas', '/areas', ['rac
 export const racksApi = createResource<Rack, RackInput>('racks', '/racks', ['areas', 'templates'])
 export const templatesApi = createResource<Template, TemplateInput>('templates', '/templates', ['racks'])
 export const usersApi = createResource<User, UserCreateInput, UserUpdateInput>('users', '/users', ['activity'])
-export const productsApi = createResource<Product, ProductInput, Partial<ProductInput> & { push?: boolean }>(
-  'products',
-  '/products',
-  ['labels', 'jobs'],
-)
+export const productsApi = createResource<
+  Product,
+  ProductInput,
+  Partial<ProductInput> & { push?: boolean; apply_at?: string | null }
+>('products', '/products', ['labels', 'jobs', 'schedules'])
 export const labelsApi = createResource<Label, LabelInput, LabelUpdateInput>('labels', '/labels', [
   'products',
   'stations',
@@ -370,9 +374,10 @@ export function useProductCategories() {
 export function useImportProducts() {
   const invalidate = useInvalidateLabels()
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async ({ file, applyAt }: { file: File; applyAt?: string | null }) => {
       const form = new FormData()
       form.append('file', file)
+      if (applyAt) form.append('apply_at', applyAt)
       return (
         await api.post<ImportResult>('/products/import', form, {
           headers: { 'Content-Type': 'multipart/form-data' },
@@ -380,6 +385,87 @@ export function useImportProducts() {
         })
       ).data
     },
+    onSuccess: invalidate,
+  })
+}
+
+export interface LabelImportInput {
+  file: File
+  size?: string | null
+  colorMode: ColorMode
+  stationId?: string | null
+  push: boolean
+}
+
+export function useImportLabels() {
+  const invalidate = useInvalidateLabels()
+  return useMutation({
+    mutationFn: async ({ file, size, colorMode, stationId, push }: LabelImportInput) => {
+      const form = new FormData()
+      form.append('file', file)
+      if (size) form.append('size', size)
+      form.append('color_mode', colorMode)
+      if (stationId) form.append('station_id', stationId)
+      form.append('push', String(push))
+      return (
+        await api.post<LabelImportResult>('/labels/import', form, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          timeout: 120_000,
+        })
+      ).data
+    },
+    onSuccess: invalidate,
+  })
+}
+
+// ---- Scheduled product changes ----------------------------------------------------
+
+const SCHEDULE_KEYS = ['schedules', 'products', 'labels', 'jobs', 'dashboard']
+
+function useInvalidateSchedules() {
+  const qc = useQueryClient()
+  return () => Promise.all(SCHEDULE_KEYS.map((k) => qc.invalidateQueries({ queryKey: [k] })))
+}
+
+export function useSchedules(params: ListParams = {}, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: ['schedules', 'list', params],
+    queryFn: async () => (await api.get<Page<ScheduledChange>>('/schedules', { params: cleanParams(params) })).data,
+    placeholderData: keepPreviousData,
+    refetchInterval: 30_000,
+    ...options,
+  })
+}
+
+export function useSchedulesSummary() {
+  return useQuery({
+    queryKey: ['schedules', 'summary'],
+    queryFn: async () => (await api.get<Record<string, number>>('/schedules/summary')).data,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useCancelSchedule() {
+  const invalidate = useInvalidateSchedules()
+  return useMutation({
+    mutationFn: async (id: string) => (await api.post<ScheduledChange>(`/schedules/${id}/cancel`)).data,
+    onSuccess: invalidate,
+  })
+}
+
+export function useApplyScheduleNow() {
+  const invalidate = useInvalidateSchedules()
+  return useMutation({
+    mutationFn: async (id: string) => (await api.post<ScheduledChange>(`/schedules/${id}/apply`)).data,
+    onSuccess: invalidate,
+  })
+}
+
+export function useReschedule() {
+  const invalidate = useInvalidateSchedules()
+  return useMutation({
+    mutationFn: async ({ id, runAt }: { id: string; runAt: string }) =>
+      (await api.patch<ScheduledChange>(`/schedules/${id}`, { run_at: runAt })).data,
     onSuccess: invalidate,
   })
 }
