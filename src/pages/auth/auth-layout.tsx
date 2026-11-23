@@ -58,7 +58,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         </p>
       </div>
 
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-secondary p-10 text-secondary-foreground lg:flex">
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-secondary p-10  lg:flex">
         <div
           className="absolute inset-0 opacity-[0.07] [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:18px_18px]"
           aria-hidden

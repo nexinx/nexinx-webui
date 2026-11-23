@@ -1,17 +1,16 @@
 import {
+  FlowerIcon,
   LayoutDashboardIcon,
-  LayoutTemplateIcon,
   MapPinnedIcon,
   PackageIcon,
   RadioTowerIcon,
   ServerIcon,
-  TagsIcon,
+  TabletIcon,
   UsersIcon,
   type LucideIcon,
 } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 
-import { Logo } from '@/components/common/logo'
 import {
   Sidebar,
   SidebarContent,
@@ -40,9 +39,9 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { title: tk('Dashboard'), to: '/dashboard', icon: LayoutDashboardIcon },
-  { title: tk('Templates'), to: '/templates', icon: LayoutTemplateIcon },
+  { title: tk('Templates'), to: '/templates', icon: FlowerIcon },
   { title: tk('Products'), to: '/products', icon: PackageIcon },
-  { title: tk('Labels'), to: '/labels', icon: TagsIcon, also: ['/scan'] },
+  { title: tk('Labels'), to: '/labels', icon: TabletIcon, also: ['/scan'] },
   { title: tk('Areas'), to: '/areas', icon: MapPinnedIcon },
   { title: tk('Racks'), to: '/racks', icon: ServerIcon },
   { title: tk('Base stations'), to: '/stations', icon: RadioTowerIcon },
@@ -54,7 +53,7 @@ const COMPACT_ITEM = [
   'group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-auto! group-data-[collapsible=icon]:w-full!',
   'group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:px-1! group-data-[collapsible=icon]:py-2!',
   'group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:text-center',
-  'group-data-[collapsible=icon]:[&_svg]:size-5',
+  '[&_svg]:size-5! group-data-[collapsible=icon]:[&_svg]:size-6!',
   'group-data-[collapsible=icon]:[&>span:last-child]:w-full group-data-[collapsible=icon]:[&>span:last-child]:whitespace-normal',
   'group-data-[collapsible=icon]:[&>span:last-child]:text-[10px] group-data-[collapsible=icon]:[&>span:last-child]:leading-tight',
   'group-data-[collapsible=icon]:[&>span:last-child]:hyphens-auto group-data-[collapsible=icon]:[&>span:last-child]:break-words',
@@ -70,9 +69,21 @@ export function AppSidebar() {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild className="group-data-[collapsible=icon]:mx-auto">
+            <SidebarMenuButton
+              size="lg"
+              asChild
+              className="hover:bg-transparent active:bg-transparent group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center"
+            >
               <Link to="/dashboard" aria-label={t('Nexinx ePaper home')}>
-                <Logo />
+                {/* Full logo when open, small mark when collapsed; white versions in dark mode. */}
+                <span className="contents group-data-[collapsible=icon]:hidden">
+                  <img src="/images/logo-blue.png" alt="Nexinx" className="h-7 w-auto dark:hidden" />
+                  <img src="/images/logo.png" alt="Nexinx" className="hidden h-7 w-auto dark:block" />
+                </span>
+                <span className="hidden group-data-[collapsible=icon]:contents">
+                  <img src="/images/logo-sm-blue.png" alt="Nexinx" className="h-7 w-auto dark:hidden" />
+                  <img src="/images/logo-sm.png" alt="Nexinx" className="hidden h-7 w-auto dark:block" />
+                </span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

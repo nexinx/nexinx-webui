@@ -8,7 +8,7 @@ import {
   RotateCwIcon,
   ScanLineIcon,
   SendIcon,
-  TagsIcon,
+  TabletIcon,
   UnlinkIcon,
   UploadIcon,
 } from 'lucide-react'
@@ -163,7 +163,7 @@ export default function LabelsPage() {
 
   const empty = (
     <EmptyState
-      icon={TagsIcon}
+      icon={TabletIcon}
       title={filtered ? t('No matching labels') : t('No labels yet')}
       description={
         filtered

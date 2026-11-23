@@ -46,7 +46,7 @@ createRoot(document.getElementById('root')!).render(
               </TooltipProvider>
             </AuthProvider>
           </BrowserRouter>
-          <Toaster richColors closeButton position="top-right" />
+          <Toaster richColors closeButton position="bottom-right" />
         </QueryClientProvider>
       </ThemeProvider>
     </ErrorBoundary>

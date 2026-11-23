@@ -1,13 +1,13 @@
 import {
   ActivityIcon,
-  LayoutTemplateIcon,
+  FlowerIcon,
   MapPinnedIcon,
   PackageIcon,
   RadioTowerIcon,
   ScanLineIcon,
   SendIcon,
   ServerIcon,
-  TagsIcon,
+  TabletIcon,
   UsersIcon,
   type LucideIcon,
 } from 'lucide-react'
@@ -59,16 +59,16 @@ function StatCard({
   const body = (
     <Card className={cn('h-full', ELEVATED, ELEVATED_HOVER)}>
       <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-        <CardDescription className="font-medium">{title}</CardDescription>
-        <Icon className="size-4 text-muted-foreground" />
+        <CardDescription className="text-base font-semibold text-foreground/80">{title}</CardDescription>
+        <Icon className="size-5 text-muted-foreground" />
       </CardHeader>
       <CardContent>
         {value === undefined ? (
           <Skeleton className="h-8 w-20" />
         ) : (
-          <p className="text-3xl font-semibold tabular-nums">{formatNumber(value)}</p>
+          <p className="text-2xl font-semibold tabular-nums">{formatNumber(value)}</p>
         )}
-        {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+        {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>
   )
@@ -153,7 +153,7 @@ export default function DashboardPage() {
         <StatCard
           title={t('Labels')}
           value={data?.total_labels}
-          icon={TagsIcon}
+          icon={TabletIcon}
           to="/labels"
           hint={data ? t('{n} showing a product', { n: formatNumber(data.bound_labels) }) : undefined}
         />
@@ -195,7 +195,7 @@ export default function DashboardPage() {
           to="/racks"
           hint={data ? t('{total_slots} label slots', { total_slots: formatNumber(data.total_slots) }) : undefined}
         />
-        <StatCard title={t('Templates')} value={data?.total_templates} icon={LayoutTemplateIcon} to="/templates" />
+        <StatCard title={t('Templates')} value={data?.total_templates} icon={FlowerIcon} to="/templates" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-7">
@@ -270,7 +270,7 @@ export default function DashboardPage() {
               </ChartContainer>
             ) : (
               <EmptyState
-                icon={TagsIcon}
+                icon={TabletIcon}
                 title={t('No labels yet')}
                 description={t('Scan a product and a label to get started.')}
               />
@@ -299,7 +299,7 @@ export default function DashboardPage() {
                 </BarChart>
               </ChartContainer>
             ) : (
-              <EmptyState icon={LayoutTemplateIcon} title={t('No templates yet')} />
+              <EmptyState icon={FlowerIcon} title={t('No templates yet')} />
             )}
           </CardContent>
         </Card>

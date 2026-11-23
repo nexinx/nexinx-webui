@@ -1,4 +1,4 @@
-import { CalendarClockIcon, DownloadIcon, ListIcon, PackageIcon, PlusIcon, TagsIcon, UploadIcon } from 'lucide-react'
+import { CalendarClockIcon, DownloadIcon, ListIcon, PackageIcon, PlusIcon, TabletIcon, UploadIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -476,13 +476,15 @@ function LabelCount({ product: p, actions }: { product: Product; actions: Produc
     return (
       <Button
         variant="ghost"
-        size="sm"
-        className={p.label_count ? 'tabular-nums' : 'text-muted-foreground tabular-nums'}
+        size="icon"
+        className={cn('relative', !p.label_count && 'text-muted-foreground')}
         onClick={() => actions.onLabels(p)}
         aria-label={t('Labels of {name}: {label_count}', { name: p.name, label_count: p.label_count })}
       >
-        <TagsIcon />
-        {p.label_count}
+        <TabletIcon />
+        <span className="absolute top-0 right-0 min-w-4 rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground tabular-nums">
+          {p.label_count}
+        </span>
       </Button>
     )
   return p.label_count > 0 ? (
@@ -501,7 +503,7 @@ function ProductMenu({ product: p, actions }: { product: Product; actions: Produ
       onEdit={() => actions.onEdit(p)}
       onDelete={() => actions.onDelete(p)}
       extra={[
-        { label: t('Assign / unassign labels'), icon: TagsIcon, onSelect: () => actions.onLabels(p) },
+        { label: t('Assign / unassign labels'), icon: TabletIcon, onSelect: () => actions.onLabels(p) },
         ...(p.label_count
           ? [{ label: t('Show in label list'), icon: ListIcon, onSelect: () => actions.onShowLabels(p) }]
           : []),

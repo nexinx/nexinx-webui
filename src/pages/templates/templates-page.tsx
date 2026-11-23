@@ -1,4 +1,4 @@
-import { CopyIcon, LayoutTemplateIcon, PlusIcon } from 'lucide-react'
+import { CopyIcon, FlowerIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -140,7 +140,7 @@ export default function TemplatesPage() {
       ) : !data?.items.length ? (
         <Card>
           <EmptyState
-            icon={LayoutTemplateIcon}
+            icon={FlowerIcon}
             title={filtered ? t('No matching templates') : t('No templates yet')}
             description={
               filtered

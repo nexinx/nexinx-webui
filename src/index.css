@@ -150,3 +150,10 @@
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: none !important; }
 }
+
+/* Success toasts: dark green with white text (sonner's own variables). */
+:root [data-sonner-toaster][data-sonner-theme] {
+  --success-bg: #328136;
+  --success-border: #328136;
+  --success-text: #ffffff;
+}

@@ -1,4 +1,4 @@
-import { EyeIcon, Loader2Icon, TagIcon, UnlinkIcon } from 'lucide-react'
+import { EyeIcon, Loader2Icon, TabletIcon, UnlinkIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -124,7 +124,7 @@ function ProductLabels({ product }: { product: Product }) {
             {labels.length > 0 && <span className="text-muted-foreground tabular-nums">({labels.length})</span>}
           </TabsTrigger>
           <TabsTrigger value="manage">
-            <TagIcon /> {t('Assign / unassign')}
+            <TabletIcon /> {t('Assign / unassign')}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="preview" className="mt-4">
@@ -233,7 +233,7 @@ function ProductLabels({ product }: { product: Product }) {
               </div>
             ) : !labels.length ? (
               <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
-                <TagIcon className="size-5" />
+                <TabletIcon className="size-5" />
                 {t('No label shows this product yet.')}
               </div>
             ) : (

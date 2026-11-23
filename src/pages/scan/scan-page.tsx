@@ -5,7 +5,7 @@ import {
   PackageIcon,
   RefreshCwIcon,
   RotateCcwIcon,
-  TagIcon,
+  TabletIcon,
   XCircleIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -466,7 +466,7 @@ function ReplaceFlow() {
             <div className="flex items-start justify-between gap-3 rounded-lg border bg-muted/30 p-3">
               <div className="min-w-0 text-sm">
                 <div className="flex items-center gap-2 font-mono font-medium">
-                  <TagIcon className="size-4 text-muted-foreground" /> {oldLabel.tag_id}
+                  <TabletIcon className="size-4 text-muted-foreground" /> {oldLabel.tag_id}
                 </div>
                 <div className="mt-1 text-muted-foreground">
                   {oldLabel.product ? oldLabel.product.name : t('No product')} · {oldLabel.size}" ·{' '}
