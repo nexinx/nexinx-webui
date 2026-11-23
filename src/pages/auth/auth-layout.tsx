@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 
-import { Logo } from '@/components/common/logo'
 import { LanguageToggle } from '@/components/layout/language-toggle'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { t } from '@/i18n'
@@ -37,8 +36,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
   return (
     <div className="grid min-h-svh bg-white lg:grid-cols-2 dark:bg-background">
       <div className="flex flex-col p-6 md:p-10">
-        <div className="flex items-center justify-between">
-          <Logo />
+        <div className="flex items-center justify-end">
           <div className="flex items-center gap-1">
             <LanguageToggle />
             <ThemeToggle />
@@ -46,6 +44,10 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         </div>
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-sm space-y-6">
+            <div className="-mt-10 flex justify-center pb-10">
+              <img src="/images/logo-blue.png" alt="Nexinx" className="h-12 w-auto dark:hidden" />
+              <img src="/images/logo.png" alt="Nexinx" className="hidden h-12 w-auto dark:block" />
+            </div>
             <div className="space-y-1.5">
               <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
               <p className="text-sm text-muted-foreground">{subtitle}</p>

@@ -46,7 +46,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout title={t('Welcome back')} subtitle={t('Sign in to manage your ePaper displays.')}>
-      <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+      <form onSubmit={onSubmit} className="grid gap-6" noValidate>
         {serverError && (
           <div
             role="alert"
@@ -75,7 +75,7 @@ export default function LoginPage() {
             {...register('password')}
           />
         </Field>
-        <Button type="submit" size="icon" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" size="icon" className="mt-2 w-full" disabled={isSubmitting}>
           {isSubmitting && <Loader2Icon className="animate-spin" />}
           {t('Sign in')}
         </Button>
