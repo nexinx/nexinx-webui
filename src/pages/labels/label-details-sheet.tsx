@@ -50,7 +50,7 @@ export function LabelDetailsSheet({
     if (!label) return
     try {
       await unbind.mutateAsync({ id: label.id })
-      toast.success(`${label.tag_id} unassigned`)
+      toast.success(t('Label {tag_id} unassigned', { tag_id: label.tag_id }))
     } catch (err) {
       toast.error(getErrorMessage(err))
     }

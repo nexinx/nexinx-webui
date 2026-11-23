@@ -27,7 +27,9 @@ import type { Rack, RackStatus } from '@/lib/types'
 
 import { RackFormDialog } from './rack-form-dialog'
 import { RackSlotsDialog } from './rack-slots-dialog'
-import { t } from '@/i18n'
+import { t, tk } from '@/i18n'
+import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
+import { useSelection } from '@/hooks/use-selection'
 
 const PAGE_SIZE = 20
 const FILTERS = ['area', 'status'] as const
@@ -46,6 +48,7 @@ export default function RacksPage() {
     status: filters.status,
   })
   const del = racksApi.useDelete()
+  const selection = useSelection(data?.items.map((x) => x.id) ?? [])
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Rack | null>(null)
@@ -62,14 +65,14 @@ export default function RacksPage() {
     if (!deleting) return
     try {
       await del.mutateAsync(deleting.id)
-      toast.success(`Rack "${deleting.name}" deleted`)
+      toast.success(t('Rack "{name}" deleted', { name: deleting.name }))
       setDeleting(null)
     } catch (err) {
       toast.error(getErrorMessage(err))
     }
   }
 
-  const colCount = 7
+  const colCount = 7 + (manage ? 1 : 0)
 
   return (
     <div className="space-y-6">
@@ -119,6 +122,7 @@ export default function RacksPage() {
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
+              {manage && <SelectAllHead selection={selection} />}
               <TableHead className="pl-4">{t('Rack')}</TableHead>
               <TableHead>{t('Area')}</TableHead>
               <TableHead className="hidden md:table-cell">{t('Layout')}</TableHead>
@@ -154,6 +158,7 @@ export default function RacksPage() {
             ) : (
               data.items.map((rack) => (
                 <TableRow key={rack.id}>
+                  {manage && <SelectCell selection={selection} id={rack.id} label={rack.name} />}
                   <TableCell className="pl-4">
                     <div className="font-medium">{rack.name}</div>
                     <div className="font-mono text-xs text-muted-foreground">{rack.code}</div>
@@ -229,6 +234,17 @@ export default function RacksPage() {
         defaultAreaId={filters.area !== 'all' ? filters.area : undefined}
       />
       <RackSlotsDialog rack={viewing} onOpenChange={(o) => !o && setViewing(null)} manage={manage} />
+      {manage && (
+        <BulkDeleteBar
+          selection={selection}
+          path="/racks/bulk-delete"
+          noun={tk('racks')}
+          pageCount={data?.items.length ?? 0}
+          invalidate={['racks', 'areas', 'templates', 'labels']}
+          description={t('The racks and their slot configuration are deleted. This cannot be undone.')}
+          nameOf={(id) => data?.items.find((x) => x.id === id)?.name}
+        />
+      )}
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}

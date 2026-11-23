@@ -44,7 +44,7 @@ export function SchedulePicker({
             onClick={() => onChange({ ...value, mode })}
             className={cn(
               'flex h-9 items-center justify-center gap-2 rounded-md text-sm font-medium text-muted-foreground transition-colors',
-              value.mode === mode && 'bg-background text-foreground shadow-sm',
+              value.mode === mode && 'bg-card text-foreground shadow-sm',
             )}
           >
             <Icon className="size-4" />

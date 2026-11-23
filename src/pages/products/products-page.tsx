@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { Barcode } from '@/components/common/barcode'
+import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { DataPagination } from '@/components/common/data-pagination'
 import { EmptyState } from '@/components/common/empty-state'
@@ -10,27 +12,44 @@ import { PageHeader } from '@/components/common/page-header'
 import { RowActions } from '@/components/common/row-actions'
 import { SearchInput } from '@/components/common/search-input'
 import { TableSkeleton } from '@/components/common/table-skeleton'
+import { ViewToggle } from '@/components/common/view-toggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { downloadFile, productsApi, useProductCategories } from '@/features/resources'
 import { useAuth } from '@/hooks/use-auth'
 import { useListState } from '@/hooks/use-list-state'
+import { useSelection, type Selection } from '@/hooks/use-selection'
+import { useViewMode } from '@/hooks/use-view-mode'
+import { t, tk } from '@/i18n'
 import { getErrorMessage } from '@/lib/api'
 import { formatDateTime, formatPrice } from '@/lib/format'
 import { canManage } from '@/lib/permissions'
 import type { Product } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 import { ProductFormDialog } from './product-form-dialog'
 import { ProductImportDialog } from './product-import-dialog'
 import { ProductLabelsDialog } from './product-labels-dialog'
-import { t } from '@/i18n'
 
 const PAGE_SIZE = 20
 const FILTERS = ['category', 'bound'] as const
+
+/** Actions shared by the list and grid views. */
+interface ProductActions {
+  manage: boolean
+  selection: Selection
+  onEdit: (p: Product) => void
+  onDelete: (p: Product) => void
+  onLabels: (p: Product) => void
+  onShowLabels: (p: Product) => void
+  onScheduled: () => void
+}
 
 export default function ProductsPage() {
   const { user } = useAuth()
@@ -39,6 +58,7 @@ export default function ProductsPage() {
   const categories = useProductCategories()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
+  const [view, setView] = useViewMode('products')
 
   const { data, isLoading, isFetching } = productsApi.useList({
     page,
@@ -48,6 +68,7 @@ export default function ProductsPage() {
     bound: filters.bound === 'all' ? undefined : filters.bound,
   })
   const del = productsApi.useDelete()
+  const selection = useSelection(data?.items.map((x) => x.id) ?? [])
 
   const [formOpen, setFormOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
@@ -88,22 +109,53 @@ export default function ProductsPage() {
     if (!deleting) return
     try {
       await del.mutateAsync(deleting.id)
-      toast.success(`Product "${deleting.name}" deleted`)
+      toast.success(t('Product "{name}" deleted', { name: deleting.name }))
       setDeleting(null)
     } catch (err) {
       toast.error(getErrorMessage(err))
     }
   }
 
-  const colCount = manage ? 6 : 5
+  const actions: ProductActions = {
+    manage,
+    selection,
+    onEdit: (p) => {
+      setEditing(p)
+      setFormOpen(true)
+    },
+    onDelete: setDeleting,
+    onLabels: setLabelsFor,
+    onShowLabels: (p) => navigate(`/labels?q=${encodeURIComponent(p.sku)}`),
+    onScheduled: () => navigate('/updates?tab=scheduled'),
+  }
+
+  const empty = (
+    <EmptyState
+      icon={PackageIcon}
+      title={filtered ? t('No matching products') : t('No products yet')}
+      description={
+        filtered ? t('Try adjusting your filters.') : t('Add products one by one or import them from a CSV.')
+      }
+      action={
+        manage &&
+        !filtered && (
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <UploadIcon /> {t('Import CSV')}
+            </Button>
+            <Button onClick={openCreate}>
+              <PlusIcon /> {t('New product')}
+            </Button>
+          </div>
+        )
+      }
+    />
+  )
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t('Products')}
-        description={t(
-          t('Items and prices shown on labels. Change a price now or schedule it; labels follow automatically.'),
-        )}
         actions={
           manage && (
             <>
@@ -146,152 +198,34 @@ export default function ProductsPage() {
             <SelectItem value="false">{t('Not on any label')}</SelectItem>
           </SelectContent>
         </Select>
+        <ViewToggle value={view} onChange={setView} className="sm:ml-auto" />
       </div>
 
-      <Card className="overflow-hidden py-0">
-        <Table aria-busy={isFetching}>
-          <TableHeader>
-            <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">{t('Product')}</TableHead>
-              <TableHead className="hidden md:table-cell">{t('Barcode')}</TableHead>
-              <TableHead className="text-right">{t('Price')}</TableHead>
-              <TableHead className="hidden lg:table-cell">{t('Category')}</TableHead>
-              <TableHead className="text-right">{t('Labels')}</TableHead>
-              {manage && <TableHead className="w-12" />}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableSkeleton cols={colCount} />
-            ) : !data?.items.length ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={colCount}>
-                  <EmptyState
-                    icon={PackageIcon}
-                    title={filtered ? t('No matching products') : t('No products yet')}
-                    description={
-                      filtered
-                        ? t('Try adjusting your filters.')
-                        : t('Add products one by one or import them from a CSV.')
-                    }
-                    action={
-                      manage &&
-                      !filtered && (
-                        <div className="flex gap-2">
-                          <Button variant="outline" onClick={() => setImportOpen(true)}>
-                            <UploadIcon /> {t('Import CSV')}
-                          </Button>
-                          <Button onClick={openCreate}>
-                            <PlusIcon /> {t('New product')}
-                          </Button>
-                        </div>
-                      )
-                    }
-                  />
-                </TableCell>
-              </TableRow>
-            ) : (
-              data.items.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell className="max-w-72 pl-4">
-                    <div className="truncate font-medium">{p.name}</div>
-                    <div className="font-mono text-xs text-muted-foreground">
-                      {p.sku}
-                      {p.unit && <span className="font-sans"> · {p.unit}</span>}
-                    </div>
-                  </TableCell>
-                  <TableCell className="hidden font-mono text-sm text-muted-foreground md:table-cell">
-                    {p.barcode ?? '—'}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    <div className="font-medium">{formatPrice(p.price, p.currency)}</div>
-                    {p.old_price && (
-                      <div className="text-xs text-muted-foreground line-through">
-                        {formatPrice(p.old_price, p.currency)}
-                      </div>
-                    )}
-                    {p.next_change_at && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Link
-                            to="/updates?tab=scheduled"
-                            className="mt-0.5 inline-flex items-center gap-1 text-xs text-sky-700 dark:text-sky-400"
-                          >
-                            <CalendarClockIcon className="size-3" />
-                            Scheduled
-                          </Link>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          {p.pending_changes} change(s) scheduled, next on {formatDateTime(p.next_change_at)}
-                        </TooltipContent>
-                      </Tooltip>
-                    )}
-                  </TableCell>
-                  <TableCell className="hidden lg:table-cell">
-                    {p.category ? <Badge variant="outline">{p.category}</Badge> : '—'}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {manage ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className={p.label_count ? 'tabular-nums' : 'text-muted-foreground tabular-nums'}
-                        onClick={() => setLabelsFor(p)}
-                        aria-label={t('Labels of {name}: {label_count}', { name: p.name, label_count: p.label_count })}
-                      >
-                        <TagsIcon />
-                        {p.label_count}
-                      </Button>
-                    ) : p.label_count > 0 ? (
-                      <Link
-                        to={`/labels?q=${encodeURIComponent(p.sku)}`}
-                        className="underline-offset-4 hover:underline"
-                      >
-                        {p.label_count}
-                      </Link>
-                    ) : (
-                      <span className="text-muted-foreground">0</span>
-                    )}
-                  </TableCell>
-                  {manage && (
-                    <TableCell>
-                      <RowActions
-                        label={p.name}
-                        onEdit={() => {
-                          setEditing(p)
-                          setFormOpen(true)
-                        }}
-                        onDelete={() => setDeleting(p)}
-                        extra={[
-                          { label: t('Assign / unassign labels'), icon: TagsIcon, onSelect: () => setLabelsFor(p) },
-                          ...(p.label_count
-                            ? [
-                                {
-                                  label: t('Show in label list'),
-                                  icon: ListIcon,
-                                  onSelect: () => navigate(`/labels?q=${encodeURIComponent(p.sku)}`),
-                                },
-                              ]
-                            : []),
-                          ...(p.pending_changes
-                            ? [
-                                {
-                                  label: t('Scheduled changes'),
-                                  icon: CalendarClockIcon,
-                                  onSelect: () => navigate('/updates?tab=scheduled'),
-                                },
-                              ]
-                            : []),
-                        ]}
-                      />
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+      {view === 'grid' ? (
+        isLoading ? (
+          <div className={GRID}>
+            {Array.from({ length: 8 }, (_, i) => (
+              <Skeleton key={i} className="h-52 rounded-xl" />
+            ))}
+          </div>
+        ) : !data?.items.length ? (
+          <Card>{empty}</Card>
+        ) : (
+          <div className={cn(GRID, isFetching && 'opacity-70 transition-opacity')} aria-busy={isFetching}>
+            {data.items.map((p) => (
+              <ProductCard key={p.id} product={p} actions={actions} />
+            ))}
+          </div>
+        )
+      ) : (
+        <ProductTable
+          items={data?.items}
+          isLoading={isLoading}
+          isFetching={isFetching}
+          empty={empty}
+          actions={actions}
+        />
+      )}
 
       {data && (
         <DataPagination
@@ -311,6 +245,17 @@ export default function ProductsPage() {
       />
       <ProductImportDialog open={importOpen} onOpenChange={setImportOpen} />
       <ProductLabelsDialog product={labelsFor} onOpenChange={(o) => !o && setLabelsFor(null)} />
+      {manage && (
+        <BulkDeleteBar
+          selection={selection}
+          path="/products/bulk-delete"
+          noun={tk('products')}
+          pageCount={data?.items.length ?? 0}
+          invalidate={['products', 'labels', 'jobs', 'schedules']}
+          description={t('Labels showing these products switch to “Not assigned”. This cannot be undone.')}
+          nameOf={(id) => data?.items.find((x) => x.id === id)?.name}
+        />
+      )}
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
@@ -326,5 +271,225 @@ export default function ProductsPage() {
         loading={del.isPending}
       />
     </div>
+  )
+}
+
+const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
+
+// ---- List view ------------------------------------------------------------------------------
+
+function ProductTable({
+  items,
+  isLoading,
+  isFetching,
+  empty,
+  actions,
+}: {
+  items: Product[] | undefined
+  isLoading: boolean
+  isFetching: boolean
+  empty: React.ReactNode
+  actions: ProductActions
+}) {
+  const { manage, selection } = actions
+  const colCount = manage ? 7 : 5
+  return (
+    <Card className="overflow-hidden py-0">
+      <Table aria-busy={isFetching}>
+        <TableHeader>
+          <TableRow className="bg-muted/40">
+            {manage && <SelectAllHead selection={selection} />}
+            <TableHead className="pl-4">{t('Product')}</TableHead>
+            <TableHead className="hidden md:table-cell">{t('Barcode')}</TableHead>
+            <TableHead className="text-right">{t('Price')}</TableHead>
+            <TableHead className="hidden lg:table-cell">{t('Category')}</TableHead>
+            <TableHead className="text-right">{t('Labels')}</TableHead>
+            {manage && <TableHead className="w-12" />}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isLoading ? (
+            <TableSkeleton cols={colCount} />
+          ) : !items?.length ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={colCount}>{empty}</TableCell>
+            </TableRow>
+          ) : (
+            items.map((p) => (
+              <TableRow key={p.id}>
+                {manage && <SelectCell selection={selection} id={p.id} label={p.name} />}
+                <TableCell className="max-w-72 pl-4">
+                  <div className="truncate font-medium">{p.name}</div>
+                  <div className="font-mono text-xs text-muted-foreground">
+                    {p.sku}
+                    {p.unit && <span className="font-sans"> · {p.unit}</span>}
+                  </div>
+                </TableCell>
+                <TableCell className="hidden font-mono text-sm text-muted-foreground md:table-cell">
+                  {p.barcode ?? '—'}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  <PriceBlock product={p} />
+                </TableCell>
+                <TableCell className="hidden lg:table-cell">
+                  {p.category ? <Badge variant="outline">{p.category}</Badge> : '—'}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  <LabelCount product={p} actions={actions} />
+                </TableCell>
+                {manage && (
+                  <TableCell>
+                    <ProductMenu product={p} actions={actions} />
+                  </TableCell>
+                )}
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </Card>
+  )
+}
+
+// ---- Grid view ------------------------------------------------------------------------------
+
+function ProductCard({ product: p, actions }: { product: Product; actions: ProductActions }) {
+  const { manage, selection } = actions
+  const selected = selection.isSelected(p.id)
+  return (
+    <Card className={cn('relative gap-3 py-4 transition-shadow hover:shadow-md', selected && 'ring-2 ring-primary')}>
+      <div className="flex items-start gap-2 px-4">
+        <div className="min-w-0 flex-1">
+          {p.category ? (
+            <Badge variant="outline" className="max-w-full truncate">
+              {p.category}
+            </Badge>
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          )}
+        </div>
+        {manage && (
+          <div className="-mt-1.5 flex items-center gap-1">
+            <ProductMenu product={p} actions={actions} />
+            <Checkbox
+              className="size-5 rounded-full"
+              checked={selected}
+              onCheckedChange={(v) => selection.toggle(p.id, v === true)}
+              aria-label={t('Select {name}', { name: p.name })}
+            />
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        className="group/title min-w-0 cursor-pointer px-4 text-left disabled:cursor-default"
+        onClick={() => manage && actions.onEdit(p)}
+        disabled={!manage}
+        title={manage ? t('Edit') : undefined}
+      >
+        <div className="line-clamp-2 min-h-12 text-lg leading-6 font-semibold transition-colors group-enabled/title:group-hover/title:text-primary">
+          {p.name}
+        </div>
+        <div className="mt-1 truncate font-mono text-xs text-muted-foreground">
+          {p.sku}
+          {p.unit && <span className="font-sans"> · {p.unit}</span>}
+        </div>
+      </button>
+
+      <div className="px-4 tabular-nums">
+        <PriceBlock product={p} large />
+      </div>
+
+      <div className="mt-auto flex items-center justify-between gap-2 border-t px-4 pt-3">
+        {p.barcode ? (
+          <Barcode value={p.barcode} className="flex-1" />
+        ) : (
+          <span className="text-xs text-muted-foreground">{t('No barcode')}</span>
+        )}
+        <LabelCount product={p} actions={actions} />
+      </div>
+    </Card>
+  )
+}
+
+// ---- Shared pieces --------------------------------------------------------------------------
+
+function PriceBlock({ product: p, large = false }: { product: Product; large?: boolean }) {
+  return (
+    <div className={cn(large && 'flex flex-wrap items-baseline gap-x-2')}>
+      <div className={cn('font-medium', large && 'text-2xl font-semibold tracking-tight')}>
+        {formatPrice(p.price, p.currency)}
+      </div>
+      {p.old_price && (
+        <div className={cn('text-muted-foreground line-through', large ? 'text-sm' : 'text-xs')}>
+          {formatPrice(p.old_price, p.currency)}
+        </div>
+      )}
+      {p.next_change_at && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Link
+              to="/updates?tab=scheduled"
+              className={cn(
+                'inline-flex items-center gap-1 text-xs text-sky-700 dark:text-sky-400',
+                large ? 'basis-full' : 'mt-0.5',
+              )}
+            >
+              <CalendarClockIcon className="size-3" />
+              {t('Scheduled')}
+            </Link>
+          </TooltipTrigger>
+          <TooltipContent>
+            {t('{n} change(s) scheduled, next on {when}', {
+              n: p.pending_changes,
+              when: formatDateTime(p.next_change_at),
+            })}
+          </TooltipContent>
+        </Tooltip>
+      )}
+    </div>
+  )
+}
+
+function LabelCount({ product: p, actions }: { product: Product; actions: ProductActions }) {
+  if (actions.manage)
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        className={p.label_count ? 'tabular-nums' : 'text-muted-foreground tabular-nums'}
+        onClick={() => actions.onLabels(p)}
+        aria-label={t('Labels of {name}: {label_count}', { name: p.name, label_count: p.label_count })}
+      >
+        <TagsIcon />
+        {p.label_count}
+      </Button>
+    )
+  return p.label_count > 0 ? (
+    <Link to={`/labels?q=${encodeURIComponent(p.sku)}`} className="underline-offset-4 hover:underline">
+      {p.label_count}
+    </Link>
+  ) : (
+    <span className="text-muted-foreground">0</span>
+  )
+}
+
+function ProductMenu({ product: p, actions }: { product: Product; actions: ProductActions }) {
+  return (
+    <RowActions
+      label={p.name}
+      onEdit={() => actions.onEdit(p)}
+      onDelete={() => actions.onDelete(p)}
+      extra={[
+        { label: t('Assign / unassign labels'), icon: TagsIcon, onSelect: () => actions.onLabels(p) },
+        ...(p.label_count
+          ? [{ label: t('Show in label list'), icon: ListIcon, onSelect: () => actions.onShowLabels(p) }]
+          : []),
+        ...(p.pending_changes
+          ? [{ label: t('Scheduled changes'), icon: CalendarClockIcon, onSelect: actions.onScheduled }]
+          : []),
+      ]}
+    />
   )
 }

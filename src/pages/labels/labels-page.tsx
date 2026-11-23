@@ -51,7 +51,9 @@ import { LabelBindDialog } from './label-bind-dialog'
 import { LabelDetailsSheet } from './label-details-sheet'
 import { LabelImportDialog } from './label-import-dialog'
 import { LabelEditDialog, LabelRegisterDialog } from './label-register-dialog'
-import { t } from '@/i18n'
+import { t, tk } from '@/i18n'
+import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
+import { useSelection } from '@/hooks/use-selection'
 
 const PAGE_SIZE = 20
 const FILTERS = ['status', 'station', 'size', 'bound'] as const
@@ -73,6 +75,7 @@ export default function LabelsPage() {
     bound: filters.bound === 'all' ? undefined : filters.bound,
   })
   const del = labelsApi.useDelete()
+  const selection = useSelection(data?.items.map((x) => x.id) ?? [])
   const push = usePushLabel()
   const unbind = useUnbindLabel()
   const retryFailed = useRetryFailed()
@@ -116,7 +119,7 @@ export default function LabelsPage() {
     }
   }
 
-  const colCount = manage ? 7 : 6
+  const colCount = (manage ? 7 : 6) + (manage ? 1 : 0)
 
   return (
     <div className="space-y-6">
@@ -227,6 +230,7 @@ export default function LabelsPage() {
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
+              {manage && <SelectAllHead selection={selection} />}
               <TableHead className="pl-4">{t('Label')}</TableHead>
               <TableHead>{t('Product')}</TableHead>
               <TableHead className="hidden md:table-cell">{t('Location')}</TableHead>
@@ -266,6 +270,7 @@ export default function LabelsPage() {
             ) : (
               data.items.map((label) => (
                 <TableRow key={label.id} className="cursor-pointer" onClick={() => openDetails(label.id)}>
+                  {manage && <SelectCell selection={selection} id={label.id} label={label.tag_id} />}
                   <TableCell className="pl-4">
                     <div className="font-mono font-medium">{label.tag_id}</div>
                     <div className="text-xs text-muted-foreground">
@@ -366,6 +371,17 @@ export default function LabelsPage() {
         onAssign={setBinding}
         onEdit={setEditing}
       />
+      {manage && (
+        <BulkDeleteBar
+          selection={selection}
+          path="/labels/bulk-delete"
+          noun={tk('labels')}
+          pageCount={data?.items.length ?? 0}
+          invalidate={['labels', 'products', 'jobs', 'rack-slots', 'stations']}
+          description={t('The labels are removed from the system. Their update history is kept.')}
+          nameOf={(id) => data?.items.find((x) => x.id === id)?.tag_id}
+        />
+      )}
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}

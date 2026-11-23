@@ -24,7 +24,11 @@ import type { ColorMode, Template } from '@/lib/types'
 
 import { COLOR_MODE_INKS, COLOR_MODE_LABELS, INK } from './ink'
 import { TemplatePreview } from './template-preview'
-import { t } from '@/i18n'
+import { t, tk } from '@/i18n'
+import { BulkDeleteBar } from '@/components/common/bulk-delete'
+import { Checkbox } from '@/components/ui/checkbox'
+import { useSelection } from '@/hooks/use-selection'
+import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 12
 const FILTERS = ['size', 'color'] as const
@@ -54,6 +58,7 @@ export default function TemplatesPage() {
     color_mode: filters.color,
   })
   const del = templatesApi.useDelete()
+  const selection = useSelection(data?.items.map((x) => x.id) ?? [])
   const duplicate = useDuplicateTemplate()
   const [deleting, setDeleting] = useState<Template | null>(null)
   const filtered = !!debouncedSearch || filters.size !== 'all' || filters.color !== 'all'
@@ -61,7 +66,7 @@ export default function TemplatesPage() {
   const onDuplicate = async (tpl: Template) => {
     try {
       const copy = await duplicate.mutateAsync(tpl.id)
-      toast.success(`Created "${copy.name}"`, {
+      toast.success(t('Created "{name}"', { name: copy.name }), {
         action: { label: t('Open'), onClick: () => navigate(`/templates/${copy.id}`) },
       })
     } catch (err) {
@@ -73,7 +78,7 @@ export default function TemplatesPage() {
     if (!deleting) return
     try {
       await del.mutateAsync(deleting.id)
-      toast.success(`Template "${deleting.name}" deleted`)
+      toast.success(t('Template "{name}" deleted', { name: deleting.name }))
       setDeleting(null)
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -157,7 +162,22 @@ export default function TemplatesPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.items.map((tpl) => (
-            <Card key={tpl.id} className="group gap-0 overflow-hidden py-0 transition-shadow hover:shadow-md">
+            <Card
+              key={tpl.id}
+              className={cn(
+                'group relative gap-0 overflow-hidden py-0 transition-shadow hover:shadow-md',
+                selection.isSelected(tpl.id) && 'ring-2 ring-primary',
+              )}
+            >
+              {manage && (
+                <div className="absolute top-3 left-3 z-10 rounded-sm bg-card">
+                  <Checkbox
+                    checked={selection.isSelected(tpl.id)}
+                    onCheckedChange={(v) => selection.toggle(tpl.id, v === true)}
+                    aria-label={t('Select {name}', { name: tpl.name })}
+                  />
+                </div>
+              )}
               <Link
                 to={`/templates/${tpl.id}`}
                 className="flex h-44 items-center justify-center bg-muted/50 p-5 focus-visible:outline-none"
@@ -179,12 +199,10 @@ export default function TemplatesPage() {
                     <Badge variant="secondary">{tpl.size}&quot;</Badge>
                     <InkDots mode={tpl.color_mode} />
                     <span>·</span>
-                    <span>
-                      {tpl.rack_count} rack{tpl.rack_count === 1 ? '' : 's'}
-                    </span>
+                    <span>{t('{n} rack(s)', { n: tpl.rack_count })}</span>
                     {!tpl.is_active && (
                       <Badge variant="outline" className="text-muted-foreground">
-                        Inactive
+                        {t('Inactive')}
                       </Badge>
                     )}
                   </div>
@@ -217,6 +235,17 @@ export default function TemplatesPage() {
         />
       )}
 
+      {manage && (
+        <BulkDeleteBar
+          selection={selection}
+          path="/templates/bulk-delete"
+          noun={tk('templates')}
+          pageCount={data?.items.length ?? 0}
+          invalidate={['templates', 'racks']}
+          description={t('Racks using them as default template are left without one. This cannot be undone.')}
+          nameOf={(id) => data?.items.find((x) => x.id === id)?.name}
+        />
+      )}
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}

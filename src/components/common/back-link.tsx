@@ -18,7 +18,7 @@ export function BackLink({ to, label, className }: { to: string; label: string; 
         className,
       )}
     >
-      <span className="flex size-11 items-center justify-center rounded-full border bg-background shadow-xs transition-[background-color,transform] duration-200 group-hover:-translate-x-0.5 group-hover:bg-accent">
+      <span className="flex size-11 items-center justify-center rounded-full border bg-card shadow-xs transition-[background-color,transform] duration-200 group-hover:-translate-x-0.5 group-hover:bg-accent">
         <ArrowLeftIcon className="size-5" />
       </span>
       {t(label)}

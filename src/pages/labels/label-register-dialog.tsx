@@ -120,7 +120,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
     if (!value.trim()) return setError(t('Enter or scan a tag ID'))
     try {
       const label = await create.mutateAsync({ tag_id: value, size, color_mode: colorMode, station_id: station })
-      toast.success(`Registered ${label.tag_id}`)
+      toast.success(t('Registered {tag}', { tag: label.tag_id }))
       setTag('')
       setError(null)
     } catch (err) {

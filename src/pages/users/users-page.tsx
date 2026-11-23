@@ -25,13 +25,16 @@ import { ROLE_LABELS } from '@/lib/permissions'
 import type { User, UserRole } from '@/lib/types'
 
 import { UserFormDialog } from './user-form-dialog'
-import { t } from '@/i18n'
+import { t, tk } from '@/i18n'
+import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
+import { useSelection } from '@/hooks/use-selection'
 
 const PAGE_SIZE = 20
 const FILTERS = ['role', 'active'] as const
 
 export default function UsersPage() {
   const { user: me } = useAuth()
+  const manage = true // admin-only page
   const { page, search, debouncedSearch, filters, setPage, setSearch, setFilter } = useListState(FILTERS)
   const { data, isLoading, isFetching } = usersApi.useList({
     page,
@@ -41,6 +44,7 @@ export default function UsersPage() {
     is_active: filters.active,
   })
   const del = usersApi.useDelete()
+  const selection = useSelection(data?.items.map((x) => x.id) ?? [])
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<User | null>(null)
@@ -105,6 +109,7 @@ export default function UsersPage() {
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
+              {manage && <SelectAllHead selection={selection} />}
               <TableHead className="pl-4">{t('User')}</TableHead>
               <TableHead>{t('Role')}</TableHead>
               <TableHead>{t('Status')}</TableHead>
@@ -115,10 +120,10 @@ export default function UsersPage() {
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <TableSkeleton cols={6} />
+              <TableSkeleton cols={7} />
             ) : !data?.items.length ? (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={6}>
+                <TableCell colSpan={7}>
                   <EmptyState
                     icon={UsersIcon}
                     title={t('No users found')}
@@ -129,6 +134,7 @@ export default function UsersPage() {
             ) : (
               data.items.map((u) => (
                 <TableRow key={u.id}>
+                  {manage && <SelectCell selection={selection} id={u.id} label={u.full_name} />}
                   <TableCell className="pl-4">
                     <div className="flex items-center gap-3">
                       <Avatar className="size-8">
@@ -188,6 +194,17 @@ export default function UsersPage() {
       )}
 
       <UserFormDialog open={formOpen} onOpenChange={setFormOpen} user={editing} />
+      {manage && (
+        <BulkDeleteBar
+          selection={selection}
+          path="/users/bulk-delete"
+          noun={tk('users')}
+          pageCount={data?.items.length ?? 0}
+          invalidate={['users', 'activity']}
+          description={t('Their accounts are deleted and they are signed out everywhere. Your own account is skipped.')}
+          nameOf={(id) => data?.items.find((x) => x.id === id)?.full_name}
+        />
+      )}
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}

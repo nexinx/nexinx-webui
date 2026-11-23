@@ -34,7 +34,14 @@ import { formatNumber, initials, timeAgo } from '@/lib/format'
 import { LABEL_STATUS_LABELS } from '@/lib/labels'
 import { canManage, isAdmin } from '@/lib/permissions'
 import type { LabelStatus } from '@/lib/types'
+import { cn } from '@/lib/utils'
 import { t } from '@/i18n'
+
+/** Material-style raised card (light mode); dark mode keeps the subtle outline. */
+const ELEVATED =
+  'rounded-md ring-0 shadow-[0_3px_1px_-2px_rgb(0_0_0/0.2),0_2px_2px_0_rgb(0_0_0/0.14),0_1px_5px_0_rgb(0_0_0/0.12)] dark:ring-1'
+const ELEVATED_HOVER =
+  'transition-shadow hover:shadow-[0_2px_4px_-1px_rgb(0_0_0/0.2),0_4px_5px_0_rgb(0_0_0/0.14),0_1px_10px_0_rgb(0_0_0/0.12)]'
 
 function StatCard({
   title,
@@ -50,7 +57,7 @@ function StatCard({
   to?: string
 }) {
   const body = (
-    <Card className="h-full transition-colors hover:bg-muted/40">
+    <Card className={cn('h-full', ELEVATED, ELEVATED_HOVER)}>
       <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
         <CardDescription className="font-medium">{title}</CardDescription>
         <Icon className="size-4 text-muted-foreground" />
@@ -192,7 +199,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-7">
-        <Card className="lg:col-span-4">
+        <Card className={cn('lg:col-span-4', ELEVATED)}>
           <CardHeader>
             <CardTitle>{t('Racks by area')}</CardTitle>
             <CardDescription>{t('Top areas by number of racks')}</CardDescription>
@@ -227,7 +234,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-3">
+        <Card className={cn('lg:col-span-3', ELEVATED)}>
           <CardHeader>
             <CardTitle>{t('Label status')}</CardTitle>
             <CardDescription>{t('Are the displays showing the latest data?')}</CardDescription>
@@ -273,7 +280,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-7">
-        <Card className="lg:col-span-3">
+        <Card className={cn('lg:col-span-3', ELEVATED)}>
           <CardHeader>
             <CardTitle>{t('Templates by display size')}</CardTitle>
             <CardDescription>{t('Panel diagonal in inches')}</CardDescription>
@@ -297,7 +304,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-4">
+        <Card className={cn('lg:col-span-4', ELEVATED)}>
           <CardHeader className="flex flex-row items-start justify-between">
             <div className="space-y-1.5">
               <CardTitle>{t('Recent activity')}</CardTitle>

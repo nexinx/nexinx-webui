@@ -23,7 +23,9 @@ import { canManage } from '@/lib/permissions'
 import type { Area } from '@/lib/types'
 
 import { AreaFormDialog } from './area-form-dialog'
-import { t } from '@/i18n'
+import { t, tk } from '@/i18n'
+import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
+import { useSelection } from '@/hooks/use-selection'
 
 const PAGE_SIZE = 20
 
@@ -33,6 +35,7 @@ export default function AreasPage() {
   const { page, search, debouncedSearch, setPage, setSearch } = useListState()
   const { data, isLoading, isFetching } = areasApi.useList({ page, page_size: PAGE_SIZE, search: debouncedSearch })
   const del = areasApi.useDelete()
+  const selection = useSelection(data?.items.map((x) => x.id) ?? [])
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Area | null>(null)
@@ -47,14 +50,14 @@ export default function AreasPage() {
     if (!deleting) return
     try {
       await del.mutateAsync(deleting.id)
-      toast.success(`Area "${deleting.name}" deleted`)
+      toast.success(t('Area "{name}" deleted', { name: deleting.name }))
       setDeleting(null)
     } catch (err) {
       toast.error(getErrorMessage(err))
     }
   }
 
-  const colCount = manage ? 6 : 5
+  const colCount = (manage ? 6 : 5) + (manage ? 1 : 0)
 
   return (
     <div className="space-y-6">
@@ -78,6 +81,7 @@ export default function AreasPage() {
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
+              {manage && <SelectAllHead selection={selection} />}
               <TableHead className="pl-4">{t('Name')}</TableHead>
               <TableHead>{t('Code')}</TableHead>
               <TableHead className="hidden md:table-cell">{t('Location')}</TableHead>
@@ -114,6 +118,7 @@ export default function AreasPage() {
             ) : (
               data.items.map((area) => (
                 <TableRow key={area.id}>
+                  {manage && <SelectCell selection={selection} id={area.id} label={area.name} />}
                   <TableCell className="pl-4">
                     <div className="font-medium">{area.name}</div>
                     {area.description && (
@@ -172,6 +177,17 @@ export default function AreasPage() {
       )}
 
       <AreaFormDialog open={formOpen} onOpenChange={setFormOpen} area={editing} />
+      {manage && (
+        <BulkDeleteBar
+          selection={selection}
+          path="/areas/bulk-delete"
+          noun={tk('areas')}
+          pageCount={data?.items.length ?? 0}
+          invalidate={['areas', 'racks']}
+          description={t('Areas that still have racks are skipped. This cannot be undone.')}
+          nameOf={(id) => data?.items.find((x) => x.id === id)?.name}
+        />
+      )}
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}

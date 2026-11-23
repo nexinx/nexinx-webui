@@ -25,7 +25,9 @@ import type { Station } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 import { StationFormDialog } from './station-form-dialog'
-import { t } from '@/i18n'
+import { t, tk } from '@/i18n'
+import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
+import { useSelection } from '@/hooks/use-selection'
 
 const PAGE_SIZE = 20
 
@@ -35,6 +37,7 @@ export default function StationsPage() {
   const { page, search, debouncedSearch, setPage, setSearch } = useListState()
   const { data, isLoading, isFetching } = stationsApi.useList({ page, page_size: PAGE_SIZE, search: debouncedSearch })
   const del = stationsApi.useDelete()
+  const selection = useSelection(data?.items.map((x) => x.id) ?? [])
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Station | null>(null)
@@ -52,7 +55,7 @@ export default function StationsPage() {
     }
   }
 
-  const colCount = manage ? 6 : 5
+  const colCount = (manage ? 6 : 5) + (manage ? 1 : 0)
 
   return (
     <div className="space-y-6">
@@ -81,6 +84,7 @@ export default function StationsPage() {
         <Table aria-busy={isFetching}>
           <TableHeader>
             <TableRow className="bg-muted/40">
+              {manage && <SelectAllHead selection={selection} />}
               <TableHead className="pl-4">{t('Station')}</TableHead>
               <TableHead className="hidden md:table-cell">{t('Area')}</TableHead>
               <TableHead>{t('Status')}</TableHead>
@@ -111,6 +115,7 @@ export default function StationsPage() {
             ) : (
               data.items.map((s) => (
                 <TableRow key={s.id}>
+                  {manage && <SelectCell selection={selection} id={s.id} label={s.name} />}
                   <TableCell className="pl-4">
                     <div className="font-medium">{s.name}</div>
                     <div className="font-mono text-xs text-muted-foreground">{s.code}</div>
@@ -163,6 +168,17 @@ export default function StationsPage() {
       )}
 
       <StationFormDialog open={formOpen} onOpenChange={setFormOpen} station={editing} />
+      {manage && (
+        <BulkDeleteBar
+          selection={selection}
+          path="/stations/bulk-delete"
+          noun={tk('base stations')}
+          pageCount={data?.items.length ?? 0}
+          invalidate={['stations', 'labels']}
+          description={t('Labels assigned to them switch to automatic station selection.')}
+          nameOf={(id) => data?.items.find((x) => x.id === id)?.name}
+        />
+      )}
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
