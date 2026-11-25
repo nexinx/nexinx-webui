@@ -10,6 +10,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // In Docker on Windows/macOS file events don't reach the container; poll instead (set by nexinx-devops).
+    watch: process.env.VITE_POLLING ? { usePolling: true, interval: 300 } : undefined,
     proxy: {
       '/api': { target: process.env.VITE_PROXY_TARGET ?? 'http://localhost:8000', changeOrigin: true },
     },
