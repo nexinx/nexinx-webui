@@ -824,6 +824,22 @@ const messages: Record<string, string> = {
   'The label of this update no longer exists': 'Das Etikett dieser Aktualisierung existiert nicht mehr',
   'The product no longer exists': 'Das Produkt existiert nicht mehr',
   'This account has been deactivated': 'Dieses Konto wurde deaktiviert',
+  'Your account is waiting for administrator approval': 'Ihr Konto wartet auf die Freigabe durch einen Administrator',
+  'Your account is blocked after too many failed sign-in attempts. Contact the super administrator.':
+    'Ihr Konto wurde nach zu vielen fehlgeschlagenen Anmeldeversuchen gesperrt. Wenden Sie sich an den Super-Administrator.',
+  'Thanks for registering!': 'Vielen Dank für Ihre Registrierung!',
+  'Please wait for an administrator to approve your account. You can sign in once it is approved.':
+    'Bitte warten Sie, bis ein Administrator Ihr Konto freigibt. Danach können Sie sich anmelden.',
+  'Back to sign in': 'Zurück zur Anmeldung',
+  'The language of the app on this device.': 'Die Sprache der App auf diesem Gerät.',
+  'Super admin': 'Super-Admin',
+  'Full access, and the only one who can unblock accounts': 'Vollzugriff und als Einziger berechtigt, Konten zu entsperren',
+  'Pending approval': 'Freigabe ausstehend',
+  Blocked: 'Gesperrt',
+  Approve: 'Freigeben',
+  Unblock: 'Entsperren',
+  '{name} can now sign in': '{name} kann sich jetzt anmelden',
+  '{name} was unblocked': '{name} wurde entsperrt',
   'This label is not registered yet': 'Dieses Etikett ist noch nicht registriert',
   'Update not found': 'Aktualisierung nicht gefunden',
   'User not found': 'Benutzer nicht gefunden',
@@ -881,6 +897,10 @@ const patterns: [RegExp, string][] = [
   [/^Row (\d+): duplicate SKU (.+) in file$/, 'Zeile $1: doppelte Artikelnummer $2 in der Datei'],
   [/^Row (\d+): (.+)$/, 'Zeile $1: $2'],
   [/^Stopped after (\d+) rows$/, 'Nach $1 Zeilen angehalten'],
+  [
+    /^Incorrect email or password\. You have (\d+) attempts? left before your account is blocked\.$/,
+    'E-Mail oder Passwort ist falsch. Noch $1 Versuch(e), bevor Ihr Konto gesperrt wird.',
+  ],
 ]
 
 const de: Dictionary = { messages, patterns }

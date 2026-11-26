@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { OnlineBadge } from '@/components/common/badges'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { DetailsDialog, stopRowClick } from '@/components/common/details-dialog'
 import { DataPagination } from '@/components/common/data-pagination'
 import { EmptyState } from '@/components/common/empty-state'
 import { PageHeader } from '@/components/common/page-header'
@@ -14,7 +15,6 @@ import { TableSkeleton } from '@/components/common/table-skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { stationsApi, useMqttStatus } from '@/features/resources'
 import { useAuth } from '@/hooks/use-auth'
@@ -118,7 +118,7 @@ export default function StationsPage() {
               </TableRow>
             ) : (
               data.items.map((s) => (
-                <TableRow key={s.id}>
+                <TableRow key={s.id} className="cursor-pointer" onClick={() => setInspecting(s)}>
                   {manage && <SelectCell selection={selection} id={s.id} label={s.name} />}
                   <TableCell className="pl-4">
                     <div className="font-medium">{s.name}</div>
@@ -139,7 +139,7 @@ export default function StationsPage() {
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{s.label_count}</TableCell>
                   {manage && (
-                    <TableCell>
+                    <TableCell {...stopRowClick}>
                       <RowActions
                         label={s.name}
                         onEdit={() => {
@@ -194,28 +194,45 @@ export default function StationsPage() {
         onConfirm={confirmDelete}
         loading={del.isPending}
       />
-      <Dialog open={!!inspecting} onOpenChange={(o) => !o && setInspecting(null)}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{inspecting?.name}</DialogTitle>
-            <DialogDescription className="font-mono">{inspecting?.code}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 text-sm">
+      <DetailsDialog
+        open={!!inspecting}
+        onOpenChange={(o) => !o && setInspecting(null)}
+        title={inspecting?.name}
+        description={inspecting && <span className="font-mono">{inspecting.code}</span>}
+        top={inspecting && <OnlineBadge online={inspecting.online} enabled={inspecting.is_enabled} />}
+        rows={
+          inspecting
+            ? [
+                [t('Area'), inspecting.area?.name],
+                [t('Labels'), inspecting.label_count],
+                [t('Last seen'), inspecting.last_seen_at ? formatDateTime(inspecting.last_seen_at) : t('Never')],
+                inspecting.notes && [t('Notes'), inspecting.notes],
+                [t('Added'), formatDateTime(inspecting.created_at)],
+              ]
+            : []
+        }
+        onEdit={
+          manage && inspecting
+            ? () => {
+                setEditing(inspecting)
+                setFormOpen(true)
+              }
+            : undefined
+        }
+      >
+        <div className="space-y-2 text-sm">
+          <p className="font-medium">{t('Last heartbeat')}</p>
+          <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs">
+            {JSON.stringify(inspecting?.last_heartbeat ?? {}, null, 2)}
+          </pre>
+          {inspecting?.last_message && (
             <p>
-              Last heartbeat: <strong>{formatDateTime(inspecting?.last_seen_at)}</strong>
+              {t('Last message ({when}):', { when: formatDateTime(inspecting.last_message_at) })}{' '}
+              <code className="break-all">{inspecting.last_message}</code>
             </p>
-            <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs">
-              {JSON.stringify(inspecting?.last_heartbeat ?? {}, null, 2)}
-            </pre>
-            {inspecting?.last_message && (
-              <p>
-                {t('Last message ({when}):', { when: formatDateTime(inspecting.last_message_at) })}{' '}
-                <code className="break-all">{inspecting.last_message}</code>
-              </p>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+          )}
+        </div>
+      </DetailsDialog>
     </div>
   )
 }

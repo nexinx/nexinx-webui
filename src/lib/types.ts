@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'manager' | 'viewer'
+export type UserRole = 'superadmin' | 'admin' | 'manager' | 'viewer'
 export type RackStatus = 'active' | 'maintenance' | 'offline'
 export type ColorMode = 'bw' | 'bwr' | 'bwy'
 export type Orientation = 'landscape' | 'portrait'
@@ -18,6 +18,8 @@ export interface User {
   full_name: string
   role: UserRole
   is_active: boolean
+  is_approved: boolean
+  locked_at: string | null
   last_login_at: string | null
   created_at: string
   updated_at: string

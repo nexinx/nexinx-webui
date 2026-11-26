@@ -5,7 +5,6 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 
 import { AppSidebar } from './app-sidebar'
 import { FullscreenToggle } from './fullscreen-toggle'
-import { LanguageToggle } from './language-toggle'
 import { MqttIndicator } from './mqtt-indicator'
 import { PageLoader } from './page-loader'
 import { ScrollRestorer } from './scroll-restorer'
@@ -31,7 +30,6 @@ export function AppLayout() {
             <FullscreenToggle />
             <MqttIndicator />
             <UpdatesIndicator />
-            <LanguageToggle />
             <ThemeToggle />
             <UserMenu />
           </div>

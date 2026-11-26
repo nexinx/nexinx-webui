@@ -45,8 +45,13 @@ let refreshPromise: Promise<TokenResponse> | null = null
 export function refreshSession(): Promise<TokenResponse> {
   if (!refreshPromise) {
     refreshPromise = axios
-      .post<TokenResponse>(`${API_BASE_URL}/auth/refresh`, null, { withCredentials: true, timeout: 15_000 })
+      .post<TokenResponse | { authenticated: false; detail: string }>(`${API_BASE_URL}/auth/refresh`, null, {
+        withCredentials: true,
+        timeout: 15_000,
+      })
       .then((res) => {
+        // No session comes back as 200 {authenticated: false} (no console error); treat it as a failed refresh.
+        if (!('access_token' in res.data)) throw new Error(res.data.detail)
         setAccessToken(res.data.access_token)
         onTokenRefreshed?.(res.data)
         return res.data

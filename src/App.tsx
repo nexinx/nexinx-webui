@@ -45,7 +45,7 @@ export default function App() {
             <Route path="/stations" element={<StationsPage />} />
             <Route path="/updates" element={<UpdatesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
-            <Route element={<RequireRole roles={['admin']} />}>
+            <Route element={<RequireRole roles={['admin', 'superadmin']} />}>
               <Route path="/users" element={<UsersPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />

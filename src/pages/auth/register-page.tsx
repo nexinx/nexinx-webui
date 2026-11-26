@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircleIcon, CheckIcon, Loader2Icon } from 'lucide-react'
+import { AlertCircleIcon, CheckIcon, Loader2Icon, MailCheckIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
@@ -38,6 +38,7 @@ export default function RegisterPage() {
   const { register: registerUser } = useAuth()
   const navigate = useNavigate()
   const [serverError, setServerError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
 
   const {
     register,
@@ -54,16 +55,33 @@ export default function RegisterPage() {
     setServerError(null)
     try {
       const user = await registerUser({ full_name, email, password })
-      toast.success(
-        user.role === 'admin'
-          ? t('Welcome! As the first user you are the platform administrator.')
-          : t('Account created. An administrator can grant you edit access.'),
-      )
+      if (!user) {
+        setDone(true) // waits for an administrator to approve the account
+        return
+      }
+      toast.success(t('Welcome! As the first user you are the platform administrator.'))
       navigate('/dashboard', { replace: true })
     } catch (err) {
       setServerError(getErrorMessage(err))
     }
   })
+
+  if (done)
+    return (
+      <AuthLayout
+        title={t('Thanks for registering!')}
+        subtitle={t('Please wait for an administrator to approve your account. You can sign in once it is approved.')}
+      >
+        <div className="flex justify-center">
+          <span className="flex size-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
+            <MailCheckIcon className="size-8" />
+          </span>
+        </div>
+        <Button asChild size="lg" className="w-full">
+          <Link to="/login">{t('Back to sign in')}</Link>
+        </Button>
+      </AuthLayout>
+    )
 
   return (
     <AuthLayout title={t('Create your account')} subtitle={t('Start managing labels, areas and racks.')}>

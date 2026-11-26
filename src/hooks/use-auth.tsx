@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { api, refreshSession, registerSessionHandlers, setAccessToken } from '@/lib/api'
 import type { TokenResponse, User } from '@/lib/types'
+import { loadPref, savePref } from '@/lib/storage'
 import { t } from '@/i18n'
 
 type AuthStatus = 'loading' | 'authenticated' | 'anonymous'
@@ -12,7 +13,8 @@ interface AuthContextValue {
   user: User | null
   status: AuthStatus
   login: (email: string, password: string) => Promise<User>
-  register: (data: { email: string; full_name: string; password: string }) => Promise<User>
+  /** Returns the signed-in user, or null when the account waits for admin approval. */
+  register: (data: { email: string; full_name: string; password: string }) => Promise<User | null>
   logout: () => Promise<void>
   setUser: (user: User) => void
   /** Clear local session state without calling the API (e.g. after password change). */
@@ -24,16 +26,21 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [user, setUserState] = useState<User | null>(null)
-  const [status, setStatus] = useState<AuthStatus>('loading')
+  // Signed out in this browser: skip restoring the session (the call would only log a 401).
+  const [status, setStatus] = useState<AuthStatus>(() =>
+    loadPref<boolean | null>('session', null) === false ? 'anonymous' : 'loading',
+  )
 
   const applyTokens = useCallback((data: TokenResponse) => {
     setAccessToken(data.access_token)
+    savePref('session', true)
     setUserState(data.user)
     setStatus('authenticated')
   }, [])
 
   const clearSession = useCallback(() => {
     setAccessToken(null)
+    savePref('session', false)
     setUserState(null)
     setStatus('anonymous')
     queryClient.clear()
@@ -51,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Restore the session from the httpOnly refresh cookie on first load.
   useEffect(() => {
+    if (status === 'anonymous') return // known to be signed out: nothing to restore
     let cancelled = false
     refreshSession()
       .then((data) => !cancelled && applyTokens(data))
@@ -58,6 +66,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
+    // Runs once on load; later status changes must not re-trigger it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applyTokens])
 
   const login = useCallback(
@@ -71,7 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(
     async (body: { email: string; full_name: string; password: string }) => {
-      const { data } = await api.post<TokenResponse>('/auth/register', body)
+      const { data } = await api.post<TokenResponse | { pending_approval: true }>('/auth/register', body)
+      if ('pending_approval' in data) return null
       applyTokens(data)
       return data.user
     },

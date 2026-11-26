@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { DetailsDialog, stopRowClick } from '@/components/common/details-dialog'
 import { DataPagination } from '@/components/common/data-pagination'
 import { EmptyState } from '@/components/common/empty-state'
 import { PageHeader } from '@/components/common/page-header'
@@ -18,7 +19,7 @@ import { areasApi } from '@/features/resources'
 import { useAuth } from '@/hooks/use-auth'
 import { useListState } from '@/hooks/use-list-state'
 import { getErrorMessage } from '@/lib/api'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
 import { canManage } from '@/lib/permissions'
 import type { Area } from '@/lib/types'
 
@@ -41,6 +42,7 @@ export default function AreasPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Area | null>(null)
   const [deleting, setDeleting] = useState<Area | null>(null)
+  const [details, setDetails] = useState<Area | null>(null)
 
   const openCreate = () => {
     setEditing(null)
@@ -119,7 +121,7 @@ export default function AreasPage() {
               </TableRow>
             ) : (
               data.items.map((area) => (
-                <TableRow key={area.id}>
+                <TableRow key={area.id} className="cursor-pointer" onClick={() => setDetails(area)}>
                   {manage && <SelectCell selection={selection} id={area.id} label={area.name} />}
                   <TableCell className="pl-4">
                     <div className="font-medium">{area.name}</div>
@@ -133,7 +135,7 @@ export default function AreasPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">{area.location ?? '—'}</TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-right tabular-nums" {...stopRowClick}>
                     <Link
                       to={`/racks?area=${area.id}`}
                       className="underline-offset-4 hover:underline"
@@ -149,7 +151,7 @@ export default function AreasPage() {
                     {formatDate(area.updated_at)}
                   </TableCell>
                   {manage && (
-                    <TableCell>
+                    <TableCell {...stopRowClick}>
                       <RowActions
                         label={area.name}
                         onEdit={() => {
@@ -178,6 +180,40 @@ export default function AreasPage() {
         />
       )}
 
+      <DetailsDialog
+        open={!!details}
+        onOpenChange={(o) => !o && setDetails(null)}
+        title={details?.name}
+        description={details && <span className="font-mono">{details.code}</span>}
+        rows={
+          details
+            ? [
+                [t('Location'), details.location],
+                details.description && [t('Description'), details.description],
+                [
+                  t('Racks'),
+                  <Link
+                    key="racks"
+                    to={`/racks?area=${details.id}`}
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    {details.rack_count}
+                  </Link>,
+                ],
+                [t('Created'), formatDateTime(details.created_at)],
+                [t('Last updated'), formatDateTime(details.updated_at)],
+              ]
+            : []
+        }
+        onEdit={
+          manage && details
+            ? () => {
+                setEditing(details)
+                setFormOpen(true)
+              }
+            : undefined
+        }
+      />
       <AreaFormDialog open={formOpen} onOpenChange={setFormOpen} area={editing} />
       {manage && (
         <BulkDeleteBar

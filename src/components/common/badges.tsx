@@ -1,7 +1,7 @@
 import { Badge } from '@/components/ui/badge'
 import { JOB_STATUS_LABELS, LABEL_STATUS_LABELS, STATUS_LABELS } from '@/lib/labels'
 import { ROLE_LABELS } from '@/lib/permissions'
-import type { JobStatus, LabelStatus, RackStatus, UserRole } from '@/lib/types'
+import type { JobStatus, LabelStatus, RackStatus, User, UserRole } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n'
 
@@ -21,6 +21,7 @@ export function RackStatusBadge({ status }: { status: RackStatus }) {
 }
 
 const ROLE_STYLES: Record<UserRole, string> = {
+  superadmin: 'bg-violet-500/10 text-violet-700 dark:text-violet-400',
   admin: 'bg-primary/10 text-primary',
   manager: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
   viewer: '',
@@ -87,6 +88,23 @@ export function OnlineBadge({ online, enabled = true }: { online: boolean; enabl
       {online ? t('Online') : t('Offline')}
     </Badge>
   )
+}
+
+/** Account state for the users table: blocked and pending win over active/inactive. */
+export function UserStateBadge({ user }: { user: User }) {
+  if (user.locked_at)
+    return (
+      <Badge variant="secondary" className="bg-red-500/10 text-red-700 dark:text-red-400">
+        {t('Blocked')}
+      </Badge>
+    )
+  if (!user.is_approved)
+    return (
+      <Badge variant="secondary" className="bg-amber-500/10 text-amber-700 dark:text-amber-400">
+        {t('Pending approval')}
+      </Badge>
+    )
+  return <ActiveBadge active={user.is_active} />
 }
 
 export function ActiveBadge({ active }: { active: boolean }) {

@@ -1,9 +1,10 @@
-import { UserPlusIcon, UsersIcon } from 'lucide-react'
+import { LockOpenIcon, UserCheckIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-import { ActiveBadge, RoleBadge } from '@/components/common/badges'
+import { RoleBadge, UserStateBadge } from '@/components/common/badges'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { DetailsDialog, stopRowClick } from '@/components/common/details-dialog'
 import { DataPagination } from '@/components/common/data-pagination'
 import { EmptyState } from '@/components/common/empty-state'
 import { PageHeader } from '@/components/common/page-header'
@@ -16,13 +17,15 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { useQueryClient } from '@tanstack/react-query'
+
 import { usersApi } from '@/features/resources'
 import { useAuth } from '@/hooks/use-auth'
 import { useListState } from '@/hooks/use-list-state'
-import { getErrorMessage } from '@/lib/api'
-import { formatDate, initials, timeAgo } from '@/lib/format'
-import { ROLE_LABELS } from '@/lib/permissions'
-import type { User, UserRole } from '@/lib/types'
+import { api, getErrorMessage } from '@/lib/api'
+import { formatDate, formatDateTime, initials, timeAgo } from '@/lib/format'
+import { ASSIGNABLE_ROLES, ROLE_DESCRIPTIONS, ROLE_LABELS, isSuperAdmin } from '@/lib/permissions'
+import type { User } from '@/lib/types'
 
 import { UserFormDialog } from './user-form-dialog'
 import { t, tk } from '@/i18n'
@@ -42,7 +45,10 @@ export default function UsersPage() {
     page_size: PAGE_SIZE,
     search: debouncedSearch,
     role: filters.role,
-    is_active: filters.active,
+    // One "status" filter: active/inactive map to is_active, pending/blocked to state.
+    ...(filters.active === 'pending' || filters.active === 'blocked'
+      ? { state: filters.active }
+      : { is_active: filters.active }),
   })
   const del = usersApi.useDelete()
   const selection = useSelection(data?.items.map((x) => x.id) ?? [])
@@ -50,6 +56,18 @@ export default function UsersPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<User | null>(null)
   const [deleting, setDeleting] = useState<User | null>(null)
+  const [details, setDetails] = useState<User | null>(null)
+
+  const qc = useQueryClient()
+  const accountAction = async (u: User, action: 'approve' | 'unblock', done: string) => {
+    try {
+      await api.post(`/users/${u.id}/${action}`)
+      await qc.invalidateQueries({ queryKey: ['users'] })
+      toast.success(done)
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    }
+  }
 
   const confirmDelete = async () => {
     if (!deleting) return
@@ -87,7 +105,7 @@ export default function UsersPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('All roles')}</SelectItem>
-            {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
+            {ASSIGNABLE_ROLES.map((r) => (
               <SelectItem key={r} value={r}>
                 {t(ROLE_LABELS[r])}
               </SelectItem>
@@ -102,6 +120,8 @@ export default function UsersPage() {
             <SelectItem value="all">{t('Any status')}</SelectItem>
             <SelectItem value="true">{t('Active')}</SelectItem>
             <SelectItem value="false">{t('Inactive')}</SelectItem>
+            <SelectItem value="pending">{t('Pending approval')}</SelectItem>
+            <SelectItem value="blocked">{t('Blocked')}</SelectItem>
           </SelectContent>
         </Select>
         <RefreshButton queryKey="users" />
@@ -135,7 +155,7 @@ export default function UsersPage() {
               </TableRow>
             ) : (
               data.items.map((u) => (
-                <TableRow key={u.id}>
+                <TableRow key={u.id} className="cursor-pointer" onClick={() => setDetails(u)}>
                   {manage && <SelectCell selection={selection} id={u.id} label={u.full_name} />}
                   <TableCell className="pl-4">
                     <div className="flex items-center gap-3">
@@ -159,7 +179,7 @@ export default function UsersPage() {
                     <RoleBadge role={u.role} />
                   </TableCell>
                   <TableCell>
-                    <ActiveBadge active={u.is_active} />
+                    <UserStateBadge user={u} />
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">
                     {u.last_login_at ? timeAgo(u.last_login_at) : t('Never')}
@@ -167,7 +187,7 @@ export default function UsersPage() {
                   <TableCell className="hidden text-muted-foreground lg:table-cell">
                     {formatDate(u.created_at)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell {...stopRowClick}>
                     <RowActions
                       label={u.full_name}
                       onEdit={() => {
@@ -175,6 +195,29 @@ export default function UsersPage() {
                         setFormOpen(true)
                       }}
                       onDelete={u.id === me?.id ? undefined : () => setDeleting(u)}
+                      extra={[
+                        ...(!u.is_approved
+                          ? [
+                              {
+                                label: t('Approve'),
+                                icon: UserCheckIcon,
+                                onSelect: () =>
+                                  accountAction(u, 'approve', t('{name} can now sign in', { name: u.full_name })),
+                              },
+                            ]
+                          : []),
+                        // Only the super admin may unblock an account.
+                        ...(u.locked_at && isSuperAdmin(me)
+                          ? [
+                              {
+                                label: t('Unblock'),
+                                icon: LockOpenIcon,
+                                onSelect: () =>
+                                  accountAction(u, 'unblock', t('{name} was unblocked', { name: u.full_name })),
+                              },
+                            ]
+                          : []),
+                      ]}
                     />
                   </TableCell>
                 </TableRow>
@@ -195,6 +238,39 @@ export default function UsersPage() {
         />
       )}
 
+      <DetailsDialog
+        open={!!details}
+        onOpenChange={(o) => !o && setDetails(null)}
+        title={details?.full_name}
+        description={details?.email}
+        top={
+          details && (
+            <div className="flex flex-wrap gap-2">
+              <RoleBadge role={details.role} />
+              <UserStateBadge user={details} />
+            </div>
+          )
+        }
+        rows={
+          details
+            ? [
+                [t('Access'), t(ROLE_DESCRIPTIONS[details.role])],
+                [t('Last sign in'), details.last_login_at ? formatDateTime(details.last_login_at) : t('Never')],
+                details.locked_at && [t('Blocked since'), formatDateTime(details.locked_at)],
+                [t('Joined'), formatDateTime(details.created_at)],
+                [t('Last updated'), formatDateTime(details.updated_at)],
+              ]
+            : []
+        }
+        onEdit={
+          details
+            ? () => {
+                setEditing(details)
+                setFormOpen(true)
+              }
+            : undefined
+        }
+      />
       <UserFormDialog open={formOpen} onOpenChange={setFormOpen} user={editing} />
       {manage && (
         <BulkDeleteBar

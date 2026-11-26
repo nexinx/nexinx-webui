@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAuth } from '@/hooks/use-auth'
 import { api, getErrorMessage } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
@@ -18,7 +19,7 @@ import { ROLE_DESCRIPTIONS } from '@/lib/permissions'
 import type { User } from '@/lib/types'
 import { passwordSchema } from '@/lib/validation'
 import { PasswordInput } from '@/pages/auth/password-input'
-import { t, tk } from '@/i18n'
+import { LANGUAGES, t, tk, useI18n, type Lang } from '@/i18n'
 
 const profileSchema = z.object({ full_name: z.string().trim().min(2, tk('Enter your full name')).max(120) })
 
@@ -43,6 +44,7 @@ export default function SettingsPage() {
       <div className="grid max-w-3xl gap-6">
         <ProfileCard user={user} />
         <PasswordCard />
+        <LanguageCard />
       </div>
     </div>
   )
@@ -165,6 +167,34 @@ function PasswordCard() {
           </Button>
         </CardFooter>
       </form>
+    </Card>
+  )
+}
+
+function LanguageCard() {
+  const { lang, setLang } = useI18n()
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('Language')}</CardTitle>
+        <CardDescription>{t('The language of the app on this device.')}</CardDescription>
+      </CardHeader>
+      <CardContent className="pb-6">
+        <Field label={t('Language')} htmlFor="language">
+          <Select value={lang} onValueChange={(v) => void setLang(v as Lang)}>
+            <SelectTrigger id="language" className="w-full sm:w-64">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LANGUAGES.map((l) => (
+                <SelectItem key={l.code} value={l.code}>
+                  {l.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      </CardContent>
     </Card>
   )
 }

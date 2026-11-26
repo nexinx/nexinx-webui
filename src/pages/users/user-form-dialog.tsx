@@ -20,7 +20,7 @@ import { Switch } from '@/components/ui/switch'
 import { usersApi } from '@/features/resources'
 import { useAuth } from '@/hooks/use-auth'
 import { getErrorMessage } from '@/lib/api'
-import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/lib/permissions'
+import { ASSIGNABLE_ROLES, ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/lib/permissions'
 import type { User, UserRole } from '@/lib/types'
 import { passwordSchema } from '@/lib/validation'
 import { PasswordInput } from '@/pages/auth/password-input'
@@ -29,7 +29,7 @@ import { t, tk } from '@/i18n'
 const base = {
   full_name: z.string().trim().min(2, tk('Enter a full name')).max(120),
   email: z.email(tk('Enter a valid email address')),
-  role: z.enum(['admin', 'manager', 'viewer']),
+  role: z.enum(['superadmin', 'admin', 'manager', 'viewer']),
   is_active: z.boolean(),
 }
 const createSchema = z.object({ ...base, password: passwordSchema })
@@ -80,8 +80,7 @@ export function UserFormDialog({
           id: user.id,
           data: {
             full_name: values.full_name,
-            role: values.role,
-            is_active: values.is_active,
+            ...(isSelf ? {} : { role: values.role, is_active: values.is_active }),
             ...(values.password ? { password: values.password } : {}),
           },
         })
@@ -139,7 +138,7 @@ export function UserFormDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
+                    {(isSelf ? [user!.role] : ASSIGNABLE_ROLES).map((r) => (
                       <SelectItem key={r} value={r}>
                         <span className="font-medium">{t(ROLE_LABELS[r])}</span>
                         <span className="text-muted-foreground">— {t(ROLE_DESCRIPTIONS[r])}</span>

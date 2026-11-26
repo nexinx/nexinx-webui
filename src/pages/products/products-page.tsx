@@ -7,6 +7,7 @@ import { Barcode } from '@/components/common/barcode'
 import { ProductImage } from '@/components/common/product-images-field'
 import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bulk-delete'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { DetailsDialog, stopRowClick } from '@/components/common/details-dialog'
 import { DataPagination } from '@/components/common/data-pagination'
 import { EmptyState } from '@/components/common/empty-state'
 import { PageHeader } from '@/components/common/page-header'
@@ -51,6 +52,7 @@ interface ProductActions {
   onLabels: (p: Product) => void
   onShowLabels: (p: Product) => void
   onScheduled: () => void
+  onDetails: (p: Product) => void
 }
 
 export default function ProductsPage() {
@@ -77,6 +79,7 @@ export default function ProductsPage() {
   const [editing, setEditing] = useState<Product | null>(null)
   const [deleting, setDeleting] = useState<Product | null>(null)
   const [labelsFor, setLabelsFor] = useState<Product | null>(null)
+  const [details, setDetails] = useState<Product | null>(null)
   const filtered = !!debouncedSearch || filters.category !== 'all' || filters.bound !== 'all'
 
   // /products?new=1 (linked from Scan when a product is unknown) opens the create dialog.
@@ -129,6 +132,7 @@ export default function ProductsPage() {
     onLabels: setLabelsFor,
     onShowLabels: (p) => navigate(`/labels?q=${encodeURIComponent(p.sku)}`),
     onScheduled: () => navigate('/updates?tab=scheduled'),
+    onDetails: setDetails,
   }
 
   const empty = (
@@ -247,6 +251,67 @@ export default function ProductsPage() {
         product={wantsNew ? null : editing}
       />
       <ProductImportDialog open={importOpen} onOpenChange={setImportOpen} />
+      <DetailsDialog
+        open={!!details}
+        onOpenChange={(o) => !o && setDetails(null)}
+        title={details?.name}
+        description={details && <span className="font-mono">{details.sku}</span>}
+        top={
+          details && (
+            <div className="space-y-3">
+              {details.images.length > 0 && (
+                <div className="flex gap-2 overflow-x-auto">
+                  {details.images.map((img) => (
+                    <ProductImage
+                      key={img}
+                      path={img}
+                      alt={details.name}
+                      className="size-24 shrink-0 rounded-md border bg-white"
+                    />
+                  ))}
+                </div>
+              )}
+              <div className="tabular-nums">
+                <PriceBlock product={details} large />
+              </div>
+              {details.barcode && <Barcode value={details.barcode} className="w-56" svgClassName="h-12" />}
+            </div>
+          )
+        }
+        rows={
+          details
+            ? [
+                [t('Category'), details.category],
+                [t('Unit'), details.unit],
+                details.unit_price && [t('Unit price'), details.unit_price],
+                details.origin && [t('Origin'), details.origin],
+                details.promo && [t('Promotion'), details.promo],
+                details.url && [
+                  t('Link'),
+                  <a
+                    key="url"
+                    href={details.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    {details.url}
+                  </a>,
+                ],
+                details.description && [t('Description'), details.description],
+                ...Object.entries(details.extra).map(([k, v]): [string, string] => [k, String(v)]),
+                [t('Labels'), details.label_count],
+                details.pending_changes > 0 && [
+                  t('Scheduled changes'),
+                  `${details.pending_changes}${details.next_change_at ? ` · ${formatDateTime(details.next_change_at)}` : ''}`,
+                ],
+                [t('Created'), formatDateTime(details.created_at)],
+                [t('Last updated'), formatDateTime(details.updated_at)],
+              ]
+            : []
+        }
+        onEdit={manage && details ? () => actions.onEdit(details) : undefined}
+      />
       <ProductLabelsDialog product={labelsFor} onOpenChange={(o) => !o && setLabelsFor(null)} />
       {manage && (
         <BulkDeleteBar
@@ -319,7 +384,7 @@ function ProductTable({
             </TableRow>
           ) : (
             items.map((p) => (
-              <TableRow key={p.id}>
+              <TableRow key={p.id} className="cursor-pointer" onClick={() => actions.onDetails(p)}>
                 {manage && <SelectCell selection={selection} id={p.id} label={p.name} />}
                 <TableCell className="max-w-80 pl-4">
                   <div className="flex items-center gap-3">
@@ -350,11 +415,11 @@ function ProductTable({
                 <TableCell className="hidden lg:table-cell">
                   {p.category ? <Badge variant="outline">{p.category}</Badge> : '—'}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="text-right tabular-nums" {...stopRowClick}>
                   <LabelCount product={p} actions={actions} />
                 </TableCell>
                 {manage && (
-                  <TableCell>
+                  <TableCell {...stopRowClick}>
                     <ProductMenu product={p} actions={actions} />
                   </TableCell>
                 )}

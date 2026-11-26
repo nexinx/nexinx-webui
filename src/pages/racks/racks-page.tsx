@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { RackStatusBadge } from '@/components/common/badges'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { DetailsDialog, stopRowClick } from '@/components/common/details-dialog'
 import { DataPagination } from '@/components/common/data-pagination'
 import { EmptyState } from '@/components/common/empty-state'
 import { PageHeader } from '@/components/common/page-header'
@@ -20,7 +21,7 @@ import { racksApi, useOptions } from '@/features/resources'
 import { useAuth } from '@/hooks/use-auth'
 import { useListState } from '@/hooks/use-list-state'
 import { getErrorMessage } from '@/lib/api'
-import { formatNumber } from '@/lib/format'
+import { formatDateTime, formatNumber } from '@/lib/format'
 import { STATUS_LABELS } from '@/lib/labels'
 import { canManage } from '@/lib/permissions'
 import type { Rack, RackStatus } from '@/lib/types'
@@ -55,6 +56,7 @@ export default function RacksPage() {
   const [editing, setEditing] = useState<Rack | null>(null)
   const [deleting, setDeleting] = useState<Rack | null>(null)
   const [viewing, setViewing] = useState<Rack | null>(null)
+  const [details, setDetails] = useState<Rack | null>(null)
   const filtered = !!debouncedSearch || filters.area !== 'all' || filters.status !== 'all'
 
   const openCreate = () => {
@@ -159,7 +161,7 @@ export default function RacksPage() {
               </TableRow>
             ) : (
               data.items.map((rack) => (
-                <TableRow key={rack.id}>
+                <TableRow key={rack.id} className="cursor-pointer" onClick={() => setDetails(rack)}>
                   {manage && <SelectCell selection={selection} id={rack.id} label={rack.name} />}
                   <TableCell className="pl-4">
                     <div className="font-medium">{rack.name}</div>
@@ -171,7 +173,7 @@ export default function RacksPage() {
                   <TableCell className="hidden text-muted-foreground md:table-cell">
                     {rack.levels} × {rack.slots_per_level}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-right tabular-nums" {...stopRowClick}>
                     <button
                       type="button"
                       onClick={() => setViewing(rack)}
@@ -181,7 +183,7 @@ export default function RacksPage() {
                       {formatNumber(rack.capacity)}
                     </button>
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell">
+                  <TableCell className="hidden lg:table-cell" {...stopRowClick}>
                     {rack.default_template ? (
                       <Link
                         to={`/templates/${rack.default_template.id}`}
@@ -196,7 +198,7 @@ export default function RacksPage() {
                   <TableCell>
                     <RackStatusBadge status={rack.status} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell {...stopRowClick}>
                     <RowActions
                       label={rack.name}
                       onEdit={
@@ -235,6 +237,55 @@ export default function RacksPage() {
         rack={editing}
         defaultAreaId={filters.area !== 'all' ? filters.area : undefined}
       />
+      <DetailsDialog
+        open={!!details}
+        onOpenChange={(o) => !o && setDetails(null)}
+        title={details?.name}
+        description={details && <span className="font-mono">{details.code}</span>}
+        top={details && <RackStatusBadge status={details.status} />}
+        rows={
+          details
+            ? [
+                [t('Area'), details.area.name],
+                [t('Levels'), details.levels],
+                [t('Slots per level'), details.slots_per_level],
+                [t('Capacity'), formatNumber(details.capacity)],
+                [
+                  t('Default template'),
+                  details.default_template && (
+                    <Link
+                      to={`/templates/${details.default_template.id}`}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {details.default_template.name}
+                    </Link>
+                  ),
+                ],
+                details.description && [t('Description'), details.description],
+                [t('Created'), formatDateTime(details.created_at)],
+                [t('Last updated'), formatDateTime(details.updated_at)],
+              ]
+            : []
+        }
+        onEdit={
+          manage && details
+            ? () => {
+                setEditing(details)
+                setFormOpen(true)
+              }
+            : undefined
+        }
+      >
+        <Button
+          variant="outline"
+          onClick={() => {
+            setViewing(details)
+            setDetails(null)
+          }}
+        >
+          <LayoutGridIcon /> {t('View slots')}
+        </Button>
+      </DetailsDialog>
       <RackSlotsDialog rack={viewing} onOpenChange={(o) => !o && setViewing(null)} manage={manage} />
       {manage && (
         <BulkDeleteBar
