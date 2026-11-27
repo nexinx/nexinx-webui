@@ -57,6 +57,7 @@ import { BulkDeleteBar, SelectAllHead, SelectCell } from '@/components/common/bu
 import { useSelection } from '@/hooks/use-selection'
 import { RefreshButton } from '@/components/common/refresh-button'
 import { Barcode } from '@/components/common/barcode'
+import { BatteryLevel } from '@/components/common/battery'
 import { ViewToggle } from '@/components/common/view-toggle'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -79,7 +80,9 @@ export default function LabelsPage() {
     page,
     page_size: PAGE_SIZE,
     search: debouncedSearch,
-    status: filters.status,
+    // "Low battery" lives in the status filter but is its own API filter.
+    status: filters.status === 'low_battery' ? undefined : filters.status,
+    low_battery: filters.status === 'low_battery' ? true : undefined,
     station_id: filters.station,
     size: filters.size,
     bound: filters.bound === 'all' ? undefined : filters.bound,
@@ -247,6 +250,7 @@ export default function LabelsPage() {
                   {t(LABEL_STATUS_LABELS[s])}
                 </SelectItem>
               ))}
+              <SelectItem value="low_battery">{t('Low battery')}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={filters.bound} onValueChange={(v) => setFilter('bound', v)}>
@@ -342,7 +346,7 @@ export default function LabelsPage() {
                     {manage && <SelectCell selection={selection} id={label.id} label={label.tag_id} />}
                     <TableCell className="pl-4">
                       <Barcode value={label.tag_id} className="w-44" svgClassName="h-8" />
-                      <div className="mt-1 text-xs text-muted-foreground">
+                      <div className="mt-1 w-44 text-center text-xs text-muted-foreground">
                         {label.size}" · {label.color_mode.toUpperCase()}
                       </div>
                     </TableCell>
@@ -365,7 +369,10 @@ export default function LabelsPage() {
                       {label.station?.name ?? t('Auto')}
                     </TableCell>
                     <TableCell>
-                      <StatusBadge label={label} />
+                      <div className="flex items-center gap-2">
+                        <StatusBadge label={label} />
+                        <BatteryLevel volts={label.battery_voltage} showText={false} />
+                      </div>
                     </TableCell>
                     <TableCell className="hidden text-muted-foreground lg:table-cell">
                       {timeAgo(label.updated_at)}
@@ -515,6 +522,7 @@ function LabelCard({
             </>
           )}
           {formatLocation(label)} · {label.station?.name ?? t('Auto')} · {timeAgo(label.updated_at)}
+          <BatteryLevel volts={label.battery_voltage} className="ml-1.5 align-middle" />
         </div>
       </button>
 

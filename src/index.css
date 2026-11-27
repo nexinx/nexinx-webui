@@ -157,3 +157,118 @@
   --success-border: #328136;
   --success-text: #ffffff;
 }
+
+/* ---- Modern theme ----------------------------------------------------------------------
+   Glass over a blurred colour gradient. Set as `.dark.modern` on <html> (hooks/use-theme.tsx),
+   so it reuses the dark text colours and every dark: variant. Surfaces are translucent and
+   blurred through their data-slot names, so pages need no changes. */
+.dark.modern {
+  --background: transparent;
+  --card: oklch(0.3 0.03 265 / 42%);
+  --popover: oklch(0.21 0.03 265 / 88%);
+  --primary: oklch(0.74 0.12 225);
+  --primary-foreground: oklch(0.16 0.03 260);
+  --secondary: oklch(1 0 0 / 10%);
+  --muted: oklch(1 0 0 / 8%);
+  --muted-foreground: oklch(0.82 0.02 260);
+  --accent: oklch(1 0 0 / 11%);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.74 0.12 225);
+  --sidebar: oklch(1 0 0 / 6%);
+  --sidebar-accent: oklch(1 0 0 / 11%);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-primary: oklch(0.74 0.12 225);
+}
+html.modern {
+  background: #0b1220;
+}
+html.modern body {
+  background:
+    radial-gradient(55% 50% at 8% 18%, rgb(56 160 190 / 55%), transparent 62%),
+    radial-gradient(50% 45% at 85% 10%, rgb(30 40 100 / 75%), transparent 60%),
+    radial-gradient(55% 55% at 72% 88%, rgb(236 72 153 / 50%), transparent 62%),
+    radial-gradient(45% 40% at 22% 92%, rgb(168 85 247 / 32%), transparent 60%),
+    #0b1220;
+  background-attachment: fixed;
+}
+/* Blur only the few large surfaces. Many blurred cards (label grid) make Chrome leave repaint
+   streaks while hovering, so cards get a stronger translucent tint instead of a blur. */
+.modern [data-slot="sidebar-inner"],
+.modern [data-slot="dialog-content"],
+.modern [data-slot="sheet-content"],
+.modern [data-slot="alert-dialog-content"],
+.modern [data-slot="dropdown-menu-content"],
+.modern [data-slot="select-content"],
+.modern [data-slot="tooltip-content"] {
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+.modern [data-slot="card"] {
+  box-shadow: 0 10px 34px rgb(0 0 0 / 22%), inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+/* ---- Card hover pop (all themes) ----------------------------------------------------------
+   Clickable cards (they carry a hover:shadow-* class: label, product, template and dashboard
+   cards) lift and grow with a soft shadow. Static cards don't move.
+   Only on devices with a real mouse: on touch screens a tap would leave the card "stuck" popped. */
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="card"][class*="hover:shadow"] {
+    transition:
+      transform 0.3s cubic-bezier(0.34, 1.8, 0.64, 1),
+      box-shadow 0.3s ease,
+      border-color 0.3s ease;
+  }
+  [data-slot="card"][class*="hover:shadow"]:hover {
+    transform: translateY(-8px) scale(1.04);
+    z-index: 1; /* pop above the neighbouring cards */
+  }
+  :root:not(.dark) [data-slot="card"][class*="hover:shadow"]:hover {
+    box-shadow: 0 24px 48px rgb(15 27 61 / 18%), 0 8px 16px rgb(15 27 61 / 10%);
+  }
+  .dark:not(.modern) [data-slot="card"][class*="hover:shadow"]:hover {
+    box-shadow: 0 24px 52px rgb(0 0 0 / 55%);
+  }
+  /* Modern: deeper glass shadow and a brighter edge. */
+  .modern [data-slot="card"][class*="hover:shadow"]:hover {
+    border-color: oklch(1 0 0 / 24%);
+    box-shadow: 0 28px 60px rgb(0 0 0 / 48%), inset 0 1px 0 rgb(255 255 255 / 16%);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  [data-slot="card"][class*="hover:shadow"],
+  [data-slot="card"][class*="hover:shadow"]:hover {
+    transition: box-shadow 0.22s ease;
+    transform: none;
+  }
+}
+/* Dialogs and sheets sit on the (transparent) page background: give them a dark glass tint. */
+.modern [data-slot="dialog-content"],
+.modern [data-slot="sheet-content"],
+.modern [data-slot="alert-dialog-content"] {
+  background-color: oklch(0.2 0.03 265 / 72%);
+}
+
+/* Modern toasts: glass like the other surfaces, the type shown by a coloured edge, icon and text tint.
+   Overrides sonner's own variables (html.modern beats the base rule above). */
+html.modern [data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: oklch(0.22 0.03 265 / 62%);
+  --normal-border: oklch(1 0 0 / 16%);
+  --normal-text: oklch(0.97 0 0);
+  --success-bg: oklch(0.3 0.07 160 / 55%);
+  --success-border: oklch(0.78 0.16 160 / 50%);
+  --success-text: oklch(0.93 0.07 160);
+  --error-bg: oklch(0.3 0.08 20 / 55%);
+  --error-border: oklch(0.72 0.17 20 / 50%);
+  --error-text: oklch(0.92 0.05 20);
+  --warning-bg: oklch(0.32 0.07 75 / 55%);
+  --warning-border: oklch(0.82 0.15 80 / 50%);
+  --warning-text: oklch(0.95 0.07 85);
+  --info-bg: oklch(0.3 0.07 235 / 55%);
+  --info-border: oklch(0.76 0.12 230 / 50%);
+  --info-text: oklch(0.93 0.05 230);
+}
+html.modern [data-sonner-toast] {
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 35%), inset 0 1px 0 rgb(255 255 255 / 10%);
+}

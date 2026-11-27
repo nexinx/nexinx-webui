@@ -77,6 +77,8 @@ export interface TemplateElement {
   content: string
   font_size: number
   font_weight: 'normal' | 'bold'
+  /** Missing on templates saved before italic existed. */
+  font_style?: 'normal' | 'italic'
   align: 'left' | 'center' | 'right'
   color: InkColor
   fill: InkColor | 'none'
@@ -93,6 +95,8 @@ export interface Template {
   orientation: Orientation
   elements: TemplateElement[]
   is_active: boolean
+  /** Used for labels of this size without their own template or a rack default. */
+  is_default: boolean
   rack_count: number
   created_at: string
   updated_at: string
@@ -174,7 +178,11 @@ export interface Label {
   level: number | null
   slot: number | null
   notes: string | null
-  battery: number | null
+  /** Reported with the answer to the last update (never polled). */
+  battery_voltage: number | null
+  temperature: number | null
+  rf_power: number | null
+  status_reported_at: string | null
   last_pushed_at: string | null
   last_synced_at: string | null
   last_error: string | null

@@ -9,9 +9,13 @@ export const DISPLAY_SIZES: Record<string, [number, number]> = {
   '2.13': [250, 122],
   '2.66': [296, 152],
   '2.9': [296, 128],
+  '3.5': [384, 184],
   '4.2': [400, 300],
+  '4.3': [522, 122],
   '5.8': [648, 480],
   '7.5': [800, 480],
+  '10.1': [1280, 800],
+  '12.5': [1304, 984],
 }
 
 export function dimensions(size: string, orientation: Orientation): [number, number] {
@@ -54,6 +58,7 @@ export function createElement(type: ElementType, canvasW: number, canvasH: numbe
       content: '',
       font_size: 16,
       font_weight: 'normal',
+      font_style: 'normal',
       align: 'left',
       color: 'black',
       fill: 'none',
@@ -89,4 +94,76 @@ export function sanitizeColors(el: TemplateElement, mode: ColorMode): TemplateEl
 
 export function clamp(n: number, min: number, max: number): number {
   return Math.min(Math.max(n, min), Math.max(min, max))
+}
+
+// ---- Text size --------------------------------------------------------------------------------
+
+export const FONT_MIN = 6
+export const FONT_MAX = 200
+/** Quick picks in the editor. */
+export const FONT_PRESETS = [
+  { label: 'S', size: 12 },
+  { label: 'M', size: 18 },
+  { label: 'L', size: 28 },
+  { label: 'XL', size: 40 },
+  { label: 'XXL', size: 64 },
+] as const
+const FONT_STACK = "Inter, 'Geist Variable', system-ui, sans-serif"
+
+/** One step bigger or smaller: fine steps for small text, bigger steps for large text. */
+export function stepFontSize(size: number, direction: 1 | -1): number {
+  const step = size < 20 ? 1 : size < 60 ? 2 : 4
+  return clamp(size + direction * step, FONT_MIN, FONT_MAX)
+}
+
+let measureCtx: CanvasRenderingContext2D | null | undefined
+function textWidth(text: string, size: number, bold: boolean, italic = false): number {
+  if (measureCtx === undefined) {
+    try {
+      measureCtx = document.createElement('canvas').getContext('2d')
+    } catch {
+      measureCtx = null
+    }
+  }
+  if (!measureCtx) return text.length * size * 0.55
+  measureCtx.font = `${italic ? 'italic ' : ''}${bold ? 700 : 400} ${size}px ${FONT_STACK}`
+  return measureCtx.measureText(text).width
+}
+
+/** Price text splits into the main part and smaller decimals, like on the label. */
+const PRICE_RE = /^(.*?)([.,]\d{1,2})$/
+
+/**
+ * Font size the label will really use for [text] in this element. Mirrors the server renderer:
+ * text shrinks until it fits the box (down to 60 % or 8 px); prices shrink only to fit the width.
+ */
+export function fittedFontSize(el: TemplateElement, text: string): number {
+  const size = el.font_size
+  const bold = el.font_weight === 'bold'
+  const italic = el.font_style === 'italic'
+  const price = el.type === 'price' ? PRICE_RE.exec(text) : null
+  if (price) {
+    const total = textWidth(price[1]!, size, bold, italic) + textWidth(price[2]!, Math.max(6, size * 0.5), bold, italic)
+    return total > el.width ? Math.floor(size * Math.max(0.5, el.width / total)) : size
+  }
+  const floor = Math.max(8, Math.floor(size * 0.6))
+  for (let s = size; s > floor; s--) {
+    if (textWidth(text, s, bold, italic) <= el.width && s <= el.height * 1.25) return s
+  }
+  return floor
+}
+
+/** Box size that shows [text] at its full font size (kept inside the canvas by fitElement). */
+export function boxForText(el: TemplateElement, text: string): Pick<TemplateElement, 'width' | 'height'> {
+  const bold = el.font_weight === 'bold'
+  const italic = el.font_style === 'italic'
+  const price = el.type === 'price' ? PRICE_RE.exec(text) : null
+  const needW = price
+    ? textWidth(price[1]!, el.font_size, bold, italic) +
+      textWidth(price[2]!, Math.max(6, el.font_size * 0.5), bold, italic)
+    : textWidth(text, el.font_size, bold, italic)
+  return {
+    width: Math.max(el.width, Math.ceil(needW + 6)),
+    height: Math.max(el.height, Math.ceil(el.font_size * 1.2)),
+  }
 }

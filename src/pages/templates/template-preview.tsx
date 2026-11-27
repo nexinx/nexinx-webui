@@ -2,6 +2,7 @@ import { memo, useId, type PointerEvent as ReactPointerEvent, type SVGProps } fr
 
 import type { TemplateElement } from '@/lib/types'
 
+import { fittedFontSize } from './editor-utils'
 import { fillPlaceholders, INK, PAPER, SAMPLE } from './ink'
 import { t } from '@/i18n'
 
@@ -93,6 +94,8 @@ function TextEl({ el, scope }: { el: TemplateElement; scope: string }) {
   const anchor = el.align === 'center' ? 'middle' : el.align === 'right' ? 'end' : 'start'
   const tx = el.align === 'center' ? el.x + el.width / 2 : el.align === 'right' ? el.x + el.width : el.x
   const clipId = `${scope}-clip-${el.id.replace(/[^\w-]/g, '_')}`
+  // Same size the label renderer uses: text that doesn't fit its box is shrunk.
+  const size = fittedFontSize(el, content)
 
   // Prices render the decimals smaller and raised, as on real shelf labels.
   const priceMatch = el.type === 'price' ? /^(.*?)([.,]\d{1,2})$/.exec(content) : null
@@ -108,15 +111,16 @@ function TextEl({ el, scope }: { el: TemplateElement; scope: string }) {
         y={el.y + el.height / 2}
         dominantBaseline="central"
         textAnchor={anchor}
-        fontSize={el.font_size}
+        fontSize={size}
         fontWeight={el.font_weight === 'bold' ? 700 : 400}
+        fontStyle={el.font_style === 'italic' ? 'italic' : 'normal'}
         fill={INK[el.color]}
         fontFamily="Inter, 'Geist Variable', system-ui, sans-serif"
       >
         {priceMatch ? (
           <>
             {priceMatch[1]}
-            <tspan fontSize={el.font_size * 0.5} dy={-el.font_size * 0.22}>
+            <tspan fontSize={size * 0.5} dy={-size * 0.22}>
               {priceMatch[2]}
             </tspan>
           </>

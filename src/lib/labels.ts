@@ -32,4 +32,4 @@ export const JOB_REASON_LABELS: Record<string, string> = {
   manual: tk('Manual'),
 }
 
-export const LABEL_SIZES = ['1.54', '2.13', '2.66', '2.9', '4.2', '5.8', '7.5'] as const
+export const LABEL_SIZES = ['1.54', '2.13', '2.66', '2.9', '3.5', '4.2', '4.3', '5.8', '7.5', '10.1', '12.5'] as const

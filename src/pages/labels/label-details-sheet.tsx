@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { JobStatusBadge, LabelStatusBadge } from '@/components/common/badges'
+import { BatteryLevel, batteryLevel, signalQuality } from '@/components/common/battery'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -143,7 +144,26 @@ export function LabelDetailsSheet({
                   <span className="text-muted-foreground">{t('Automatic')}</span>
                 )}
               </Row>
-              {label.battery !== null && <Row term={t('Battery')}>{label.battery}%</Row>}
+              {label.battery_voltage !== null && (
+                <Row term={t('Battery')}>
+                  <BatteryLevel volts={label.battery_voltage} />{' '}
+                  <span className="text-muted-foreground">({t(batteryLevel(label.battery_voltage).label)})</span>
+                </Row>
+              )}
+              {label.temperature !== null && <Row term={t('Temperature')}>{label.temperature} °C</Row>}
+              {label.rf_power !== null && (
+                <Row term={t('Signal')}>
+                  {label.rf_power} dBm{' '}
+                  <span className="text-muted-foreground">({t(signalQuality(label.rf_power))})</span>
+                </Row>
+              )}
+              <Row term={t('Health reported')}>
+                {label.status_reported_at ? (
+                  timeAgo(label.status_reported_at)
+                ) : (
+                  <span className="text-muted-foreground">{t('Not yet. Reported with the next update.')}</span>
+                )}
+              </Row>
               <Row term={t('Last sent')}>{formatDateTime(label.last_pushed_at)}</Row>
               <Row term={t('Registered')}>{formatDateTime(label.created_at)}</Row>
               {label.notes && <Row term={t('Notes')}>{label.notes}</Row>}

@@ -1,4 +1,9 @@
 import {
+  AArrowDownIcon,
+  MousePointerClickIcon,
+  BoldIcon,
+  ItalicIcon,
+  AArrowUpIcon,
   ArrowDownIcon,
   ArrowLeftIcon,
   ArrowUpIcon,
@@ -55,8 +60,14 @@ import {
   ELEMENT_LABELS,
   fitElement,
   sanitizeColors,
+  boxForText,
+  FONT_MAX,
+  FONT_MIN,
+  FONT_PRESETS,
+  fittedFontSize,
+  stepFontSize,
 } from './editor-utils'
-import { COLOR_MODE_INKS, COLOR_MODE_LABELS, INK, PLACEHOLDERS } from './ink'
+import { COLOR_MODE_INKS, COLOR_MODE_LABELS, fillPlaceholders, INK, PLACEHOLDERS, SAMPLE } from './ink'
 import { TemplatePreview } from './template-preview'
 import { t } from '@/i18n'
 
@@ -236,6 +247,17 @@ function TemplateEditor({ template }: { template: Template | null }) {
       removeElement(selected.id)
     } else if (e.key === 'Escape') {
       setSelectedId(null)
+    } else if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'i') && hasTextSize(selected)) {
+      e.preventDefault()
+      updateElement(
+        selected.id,
+        e.key === 'b'
+          ? { font_weight: selected.font_weight === 'bold' ? 'normal' : 'bold' }
+          : { font_style: selected.font_style === 'italic' ? 'normal' : 'italic' },
+      )
+    } else if ((e.key === '+' || e.key === '=' || e.key === '-') && hasTextSize(selected)) {
+      e.preventDefault()
+      updateElement(selected.id, withFontSize(selected, stepFontSize(selected.font_size, e.key === '-' ? -1 : 1)))
     }
   }
 
@@ -311,127 +333,15 @@ function TemplateEditor({ template }: { template: Template | null }) {
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        {/* Canvas + layers */}
-        <div className="space-y-4">
-          <Card className="gap-0 py-0">
-            {!readOnly && (
-              <div
-                className="flex flex-wrap items-center gap-1 border-b p-2"
-                role="toolbar"
-                aria-label={t('Add element')}
-              >
-                <span className="mr-1 px-1 text-xs font-medium text-muted-foreground">{t('Add')}</span>
-                {(Object.keys(ELEMENT_LABELS) as ElementType[]).map((type) => {
-                  const Icon = ELEMENT_ICONS[type]
-                  return (
-                    <Button key={type} variant="ghost" size="sm" onClick={() => addElement(type)}>
-                      <Icon /> {t(ELEMENT_LABELS[type])}
-                    </Button>
-                  )
-                })}
-              </div>
-            )}
-            <div
-              tabIndex={0}
-              onKeyDown={onCanvasKeyDown}
-              onPointerDown={() => setSelectedId(null)}
-              className="flex min-h-72 items-center justify-center bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:16px_16px] p-6 outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-10"
-              aria-label={t(
-                t('Template canvas. Select an element, then use arrow keys to move it and Delete to remove it.'),
-              )}
-            >
-              <TemplatePreview
-                ref={svgRef}
-                width={W}
-                height={H}
-                elements={draft.elements}
-                selectedId={selectedId}
-                onElementPointerDown={onElementPointerDown}
-                className="max-h-[60vh] w-full max-w-3xl touch-none drop-shadow-xl select-none"
-                style={{ aspectRatio: `${W} / ${H}` }}
-              />
-            </div>
-            {!readOnly && (
-              <p className="border-t px-3 py-2 text-xs text-muted-foreground">
-                {t('Drag elements to position them. Arrow keys nudge by 1px (Shift: 10px).')}{' '}
-                {t('Placeholders like {example} are filled with product data on the device.', { example: '{price}' })}
-              </p>
-            )}
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">{t('Layers')}</CardTitle>
-              <CardDescription>{t('Elements are drawn top to bottom; later layers appear on top.')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {draft.elements.length === 0 ? (
-                <p className="py-4 text-center text-sm text-muted-foreground">
-                  {readOnly ? t('This template has no elements.') : t('No elements yet. Use the toolbar to add one.')}
-                </p>
-              ) : (
-                <ul className="divide-y rounded-lg border">
-                  {draft.elements.map((el, i) => {
-                    const Icon = ELEMENT_ICONS[el.type]
-                    return (
-                      <li
-                        key={el.id}
-                        className={cn(
-                          'flex items-center gap-2 px-3 py-2 text-sm',
-                          el.id === selectedId && 'bg-primary/5',
-                        )}
-                      >
-                        <button
-                          type="button"
-                          className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                          onClick={() => setSelectedId(el.id)}
-                        >
-                          <Icon className="size-4 shrink-0 text-muted-foreground" />
-                          <span className="font-medium">{t(ELEMENT_LABELS[el.type])}</span>
-                          <span className="truncate text-muted-foreground">{el.content}</span>
-                        </button>
-                        <span className="hidden font-mono text-xs text-muted-foreground sm:inline">
-                          {el.x},{el.y} · {el.width}×{el.height}
-                        </span>
-                        {!readOnly && (
-                          <div className="flex">
-                            <IconButton
-                              label={t('Move layer down')}
-                              disabled={i === 0}
-                              onClick={() => moveLayer(el.id, -1)}
-                            >
-                              <ArrowUpIcon />
-                            </IconButton>
-                            <IconButton
-                              label={t('Move layer up')}
-                              disabled={i === draft.elements.length - 1}
-                              onClick={() => moveLayer(el.id, 1)}
-                            >
-                              <ArrowDownIcon />
-                            </IconButton>
-                            <IconButton label={t('Delete element')} onClick={() => removeElement(el.id)}>
-                              <Trash2Icon />
-                            </IconButton>
-                          </div>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Side panel */}
-        <div className="space-y-4">
+      <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_330px]">
+        {/* Left: template settings */}
+        <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">{t('Template')}</CardTitle>
             </CardHeader>
             <CardContent>
-              <fieldset disabled={readOnly} className="grid gap-4">
+              <fieldset disabled={readOnly} className="grid min-w-0 gap-4 [&>*]:min-w-0">
                 <Field label={t('Name')} htmlFor="tpl-name" error={nameError ?? undefined}>
                   <Input
                     id="tpl-name"
@@ -526,7 +436,124 @@ function TemplateEditor({ template }: { template: Template | null }) {
               </fieldset>
             </CardContent>
           </Card>
+        </div>
 
+        {/* Middle: canvas + layers */}
+        <div className="min-w-0 space-y-4">
+          <Card className="gap-0 py-0">
+            {!readOnly && (
+              <div
+                className="flex flex-wrap items-center gap-1 border-b p-2"
+                role="toolbar"
+                aria-label={t('Add element')}
+              >
+                <span className="mr-1 px-1 text-xs font-medium text-muted-foreground">{t('Add')}</span>
+                {(Object.keys(ELEMENT_LABELS) as ElementType[]).map((type) => {
+                  const Icon = ELEMENT_ICONS[type]
+                  return (
+                    <Button key={type} variant="ghost" size="sm" onClick={() => addElement(type)}>
+                      <Icon /> {t(ELEMENT_LABELS[type])}
+                    </Button>
+                  )
+                })}
+              </div>
+            )}
+            <div
+              tabIndex={0}
+              onKeyDown={onCanvasKeyDown}
+              onPointerDown={() => setSelectedId(null)}
+              className="flex min-h-64 items-center justify-center bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:16px_16px] p-5 outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-8"
+              aria-label={t(
+                t(
+                  'Template canvas. Select an element, then use arrow keys to move it, + and - to change text size, Ctrl+B and Ctrl+I for bold and italic, and Delete to remove it.',
+                ),
+              )}
+            >
+              <TemplatePreview
+                ref={svgRef}
+                width={W}
+                height={H}
+                elements={draft.elements}
+                selectedId={selectedId}
+                onElementPointerDown={onElementPointerDown}
+                className="max-h-[52vh] w-full max-w-2xl touch-none drop-shadow-xl select-none"
+                style={{ aspectRatio: `${W} / ${H}` }}
+              />
+            </div>
+            {!readOnly && (
+              <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+                {t('Drag elements to position them. Arrow keys nudge by 1px (Shift: 10px).')}{' '}
+                {t('Placeholders like {example} are filled with product data on the device.', { example: '{price}' })}
+              </p>
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{t('Layers')}</CardTitle>
+              <CardDescription>{t('Elements are drawn top to bottom; later layers appear on top.')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {draft.elements.length === 0 ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  {readOnly ? t('This template has no elements.') : t('No elements yet. Use the toolbar to add one.')}
+                </p>
+              ) : (
+                <ul className="divide-y rounded-lg border">
+                  {draft.elements.map((el, i) => {
+                    const Icon = ELEMENT_ICONS[el.type]
+                    return (
+                      <li
+                        key={el.id}
+                        className={cn(
+                          'flex items-center gap-2 px-3 py-2 text-sm',
+                          el.id === selectedId && 'bg-primary/5',
+                        )}
+                      >
+                        <button
+                          type="button"
+                          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                          onClick={() => setSelectedId(el.id)}
+                        >
+                          <Icon className="size-4 shrink-0 text-muted-foreground" />
+                          <span className="font-medium">{t(ELEMENT_LABELS[el.type])}</span>
+                          <span className="truncate text-muted-foreground">{el.content}</span>
+                        </button>
+                        <span className="hidden font-mono text-xs text-muted-foreground sm:inline">
+                          {el.x},{el.y} · {el.width}×{el.height}
+                        </span>
+                        {!readOnly && (
+                          <div className="flex">
+                            <IconButton
+                              label={t('Move layer down')}
+                              disabled={i === 0}
+                              onClick={() => moveLayer(el.id, -1)}
+                            >
+                              <ArrowUpIcon />
+                            </IconButton>
+                            <IconButton
+                              label={t('Move layer up')}
+                              disabled={i === draft.elements.length - 1}
+                              onClick={() => moveLayer(el.id, 1)}
+                            >
+                              <ArrowDownIcon />
+                            </IconButton>
+                            <IconButton label={t('Delete element')} onClick={() => removeElement(el.id)}>
+                              <Trash2Icon />
+                            </IconButton>
+                          </div>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Right: properties of the selected element */}
+        <div className="space-y-4 lg:col-start-2 xl:sticky xl:top-20 xl:col-start-auto xl:self-start">
           {selected && (
             <ElementPanel
               key={selected.id}
@@ -537,6 +564,16 @@ function TemplateEditor({ template }: { template: Template | null }) {
               onChange={(patch) => updateElement(selected.id, patch)}
               onDelete={() => removeElement(selected.id)}
             />
+          )}
+          {!selected && (
+            <Card>
+              <CardContent className="py-8 text-center text-sm text-muted-foreground">
+                <MousePointerClickIcon className="mx-auto mb-2 size-6" />
+                {readOnly
+                  ? t('Select an element on the canvas or in Layers to see its settings.')
+                  : t('Select an element on the canvas or in Layers to edit it, or add one from the toolbar.')}
+              </CardContent>
+            </Card>
           )}
         </div>
       </div>
@@ -562,6 +599,148 @@ function IconButton({
 }
 
 /** Numeric input that allows temporary empty/invalid text while typing. */
+/** Text and price elements have a font size. */
+const hasTextSize = (el: TemplateElement) => el.type === 'text' || el.type === 'price'
+
+/** What the element shows with sample product data (used to measure it). */
+const sampleText = (el: TemplateElement) => fillPlaceholders(el.content) || (el.type === 'price' ? SAMPLE.price : '')
+
+/** New font size; the box grows so the label really prints the text that big. */
+function withFontSize(el: TemplateElement, size: number): Partial<TemplateElement> {
+  const next = { ...el, font_size: size }
+  return { font_size: size, ...boxForText(next, sampleText(next)) }
+}
+
+/** B / I style button that stays pressed while the style is on. */
+function StyleToggle({
+  label,
+  icon: Icon,
+  pressed,
+  onPressedChange,
+  disabled,
+}: {
+  label: string
+  icon: typeof BoldIcon
+  pressed: boolean
+  onPressedChange: (pressed: boolean) => void
+  disabled?: boolean
+}) {
+  return (
+    <Button
+      type="button"
+      size="icon"
+      variant={pressed ? 'default' : 'outline'}
+      className="size-8"
+      aria-pressed={pressed}
+      aria-label={label}
+      title={label}
+      onClick={() => onPressedChange(!pressed)}
+      disabled={disabled}
+    >
+      <Icon />
+    </Button>
+  )
+}
+
+/** Text size: smaller/bigger buttons, slider, exact number and quick presets. */
+function TextSizeControl({
+  el,
+  onChange,
+  disabled,
+}: {
+  el: TemplateElement
+  onChange: (patch: Partial<TemplateElement>) => void
+  disabled?: boolean
+}) {
+  const set = (size: number) => onChange(withFontSize(el, Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(size)))))
+  const printed = fittedFontSize(el, sampleText(el))
+  return (
+    <div className="grid min-w-0 gap-2 rounded-lg border p-3">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium">{t('Text size')}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{el.font_size} px</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-8"
+          onClick={() => set(stepFontSize(el.font_size, -1))}
+          disabled={disabled || el.font_size <= FONT_MIN}
+          aria-label={t('Smaller text')}
+          title={t('Smaller text (-)')}
+        >
+          <AArrowDownIcon />
+        </Button>
+        <input
+          type="range"
+          min={FONT_MIN}
+          max={Math.min(FONT_MAX, 120)}
+          value={Math.min(el.font_size, 120)}
+          onChange={(e) => set(Number(e.target.value))}
+          disabled={disabled}
+          className="h-2 w-0 min-w-0 flex-1 cursor-pointer accent-primary"
+          aria-label={t('Text size')}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-8"
+          onClick={() => set(stepFontSize(el.font_size, 1))}
+          disabled={disabled || el.font_size >= FONT_MAX}
+          aria-label={t('Bigger text')}
+          title={t('Bigger text (+)')}
+        >
+          <AArrowUpIcon />
+        </Button>
+        <div className="w-16 shrink-0">
+          <NumField
+            id="el-font"
+            label=""
+            value={el.font_size}
+            min={FONT_MIN}
+            max={FONT_MAX}
+            onCommit={set}
+            disabled={disabled}
+          />
+        </div>
+      </div>
+      <div className="flex gap-1">
+        {FONT_PRESETS.map((p) => (
+          <Button
+            key={p.label}
+            type="button"
+            size="sm"
+            variant={el.font_size === p.size ? 'default' : 'outline'}
+            className="h-7 flex-1 px-0 text-xs"
+            onClick={() => set(p.size)}
+            disabled={disabled}
+            title={`${p.size} px`}
+          >
+            {p.label}
+          </Button>
+        ))}
+      </div>
+      {printed < el.font_size && (
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-amber-700 dark:text-amber-400">
+          {t('Shrunk to {size} px on the label to fit the box.', { size: printed })}
+          {!disabled && (
+            <button
+              type="button"
+              className="font-medium underline underline-offset-2"
+              onClick={() => onChange(boxForText(el, sampleText(el)))}
+            >
+              {t('Fit box to text')}
+            </button>
+          )}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function NumField({
   id,
   label,
@@ -683,8 +862,8 @@ function ElementPanel({
           </Button>
         )}
       </CardHeader>
-      <CardContent>
-        <fieldset disabled={readOnly} className="grid gap-4">
+      <CardContent className="min-w-0">
+        <fieldset disabled={readOnly} className="grid min-w-0 gap-4 [&>*]:min-w-0">
           {el.type === 'image' && (
             <Field
               label={t('Which image')}
@@ -742,31 +921,27 @@ function ElementPanel({
             />
           </div>
 
+          {hasText && <TextSizeControl el={el} onChange={onChange} disabled={readOnly} />}
           {hasText && (
-            <div className="grid grid-cols-3 gap-2">
-              <NumField
-                id="el-font"
-                label={t('Font size')}
-                value={el.font_size}
-                min={6}
-                max={200}
-                onCommit={(font_size) => onChange({ font_size })}
-              />
+            <div className="grid grid-cols-2 gap-2">
               <div className="grid gap-1">
-                <span className="text-xs text-muted-foreground">{t('Weight')}</span>
-                <Select
-                  value={el.font_weight}
-                  onValueChange={(v) => onChange({ font_weight: v as TemplateElement['font_weight'] })}
-                  disabled={readOnly}
-                >
-                  <SelectTrigger size="sm" className="w-full" aria-label={t('Font weight')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="normal">{t('Normal')}</SelectItem>
-                    <SelectItem value="bold">{t('Bold')}</SelectItem>
-                  </SelectContent>
-                </Select>
+                <span className="text-xs text-muted-foreground">{t('Style')}</span>
+                <div className="flex gap-1" role="group" aria-label={t('Text style')}>
+                  <StyleToggle
+                    label={t('Bold (Ctrl+B)')}
+                    icon={BoldIcon}
+                    pressed={el.font_weight === 'bold'}
+                    onPressedChange={(on) => onChange({ font_weight: on ? 'bold' : 'normal' })}
+                    disabled={readOnly}
+                  />
+                  <StyleToggle
+                    label={t('Italic (Ctrl+I)')}
+                    icon={ItalicIcon}
+                    pressed={el.font_style === 'italic'}
+                    onPressedChange={(on) => onChange({ font_style: on ? 'italic' : 'normal' })}
+                    disabled={readOnly}
+                  />
+                </div>
               </div>
               <div className="grid gap-1">
                 <span className="text-xs text-muted-foreground">{t('Align')}</span>

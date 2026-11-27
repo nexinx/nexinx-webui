@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { LabelStatusBadge } from '@/components/common/badges'
 import { Field } from '@/components/common/field'
 import { ScanInput } from '@/components/common/scan-input'
+import { AUTO_TEMPLATE, TemplateSelect, templateIdOf } from '@/components/common/template-select'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -59,6 +60,10 @@ function ProductLabels({ product }: { product: Product }) {
     savePref('scan-defaults', { ...loadPref<object>('scan-defaults', {}), ...next })
   }
   const [unassigning, setUnassigning] = useState<string | null>(null)
+  // Template for the next assigned label; "Automatic" keeps a label's current template.
+  const [templateId, setTemplateId] = useState(AUTO_TEMPLATE)
+  const updateLabel = labelsApi.useUpdate()
+  const [changingTemplate, setChangingTemplate] = useState<string | null>(null)
 
   const assignTag = async (code: string) => {
     setError(null)
@@ -68,6 +73,7 @@ function ProductLabels({ product }: { product: Product }) {
         tag_id: code,
         size: defaults.size,
         color_mode: defaults.colorMode,
+        template_id: templateIdOf(templateId),
       })
       toast.success(
         res.created ? t('New label {tag_id} registered and assigned', { tag_id: res.label.tag_id }) : res.message,
@@ -81,10 +87,28 @@ function ProductLabels({ product }: { product: Product }) {
   const assignFree = async (labelId: string) => {
     setError(null)
     try {
-      const res = await bind.mutateAsync({ id: labelId, data: { product_id: product.id, set_location: false } })
+      const res = await bind.mutateAsync({
+        id: labelId,
+        data: { product_id: product.id, template_id: templateIdOf(templateId), set_location: false },
+      })
       toast.success(res.message)
     } catch (err) {
       setError(getErrorMessage(err))
+    }
+  }
+
+  /** Switch an assigned label to another design (re-sent right away). */
+  const changeTemplate = async (label: Label, value: string) => {
+    setChangingTemplate(label.id)
+    try {
+      await updateLabel.mutateAsync({ id: label.id, data: { template_id: templateIdOf(value) } })
+      toast.success(t('Label {tag_id} uses the new template', { tag_id: label.tag_id }), {
+        description: t('The label is being updated.'),
+      })
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    } finally {
+      setChangingTemplate(null)
     }
   }
 
@@ -187,6 +211,15 @@ function ProductLabels({ product }: { product: Product }) {
                 </Select>
               </Field>
             </div>
+            <Field
+              label={t('Template')}
+              htmlFor="pl-template"
+              hint={t(
+                'Which design the label shows. Automatic: the rack default, else the newest template of its size.',
+              )}
+            >
+              <TemplateSelect id="pl-template" value={templateId} onChange={setTemplateId} />
+            </Field>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span className="h-px flex-1 bg-border" />
               or
@@ -248,6 +281,13 @@ function ProductLabels({ product }: { product: Product }) {
                         {l.station && ` · ${l.station.name}`}
                       </div>
                     </div>
+                    <TemplateSelect
+                      value={l.template_id ?? AUTO_TEMPLATE}
+                      onChange={(v) => void changeTemplate(l, v)}
+                      size={l.size}
+                      disabled={changingTemplate === l.id}
+                      className="w-40"
+                    />
                     <LabelStatusBadge status={l.status} />
                     <Button
                       variant="outline"
@@ -292,7 +332,7 @@ function LabelPreviewCard({ label }: { label: Label }) {
         <div className="min-w-0 flex-1">
           <div className="font-mono text-sm font-medium">{label.tag_id}</div>
           <div className="truncate text-xs text-muted-foreground">
-            {label.size}" · {t(COLOR_MODE_LABELS[label.color_mode])}
+            {label.size}" · {label.template?.name ?? t('Automatic template')}
             {label.rack && ` · ${formatLocation(label)}`}
           </div>
         </div>

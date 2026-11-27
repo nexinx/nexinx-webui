@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2Icon } from 'lucide-react'
+import { Loader2Icon, RotateCcwIcon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAuth } from '@/hooks/use-auth'
+import { useNavOrder } from '@/hooks/use-nav-order'
 import { api, getErrorMessage } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { ROLE_DESCRIPTIONS } from '@/lib/permissions'
@@ -45,6 +46,7 @@ export default function SettingsPage() {
         <ProfileCard user={user} />
         <PasswordCard />
         <LanguageCard />
+        <MenuCard />
       </div>
     </div>
   )
@@ -195,6 +197,34 @@ function LanguageCard() {
           </Select>
         </Field>
       </CardContent>
+    </Card>
+  )
+}
+
+function MenuCard() {
+  const nav = useNavOrder()
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('Menu')}</CardTitle>
+        <CardDescription>
+          {t(
+            'Drag the items in the left menu to change their order (or use Alt+Up / Alt+Down). The order is saved in this browser.',
+          )}
+        </CardDescription>
+      </CardHeader>
+      <CardFooter className="justify-end border-t">
+        <Button
+          variant="outline"
+          onClick={() => {
+            nav.reset()
+            toast.success(t('Menu order reset'))
+          }}
+          disabled={!nav.customized}
+        >
+          <RotateCcwIcon /> {t('Reset menu order')}
+        </Button>
+      </CardFooter>
     </Card>
   )
 }

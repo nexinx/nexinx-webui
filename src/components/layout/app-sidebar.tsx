@@ -1,14 +1,5 @@
-import {
-  FlowerIcon,
-  LayoutDashboardIcon,
-  MapPinnedIcon,
-  PackageIcon,
-  RadioTowerIcon,
-  ServerIcon,
-  TabletIcon,
-  UsersIcon,
-  type LucideIcon,
-} from 'lucide-react'
+import { GripVerticalIcon } from 'lucide-react'
+import { useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 
 import {
@@ -24,29 +15,10 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { useAuth } from '@/hooks/use-auth'
+import { useNavOrder } from '@/hooks/use-nav-order'
 import { isAdmin } from '@/lib/permissions'
-import { t, tk } from '@/i18n'
+import { t } from '@/i18n'
 import { cn } from '@/lib/utils'
-
-interface NavItem {
-  title: string
-  to: string
-  icon: LucideIcon
-  adminOnly?: boolean
-  /** Other routes that belong to this section (keep it highlighted there). */
-  also?: string[]
-}
-
-const NAV: NavItem[] = [
-  { title: tk('Dashboard'), to: '/dashboard', icon: LayoutDashboardIcon },
-  { title: tk('Templates'), to: '/templates', icon: FlowerIcon },
-  { title: tk('Products'), to: '/products', icon: PackageIcon },
-  { title: tk('Labels'), to: '/labels', icon: TabletIcon, also: ['/scan'] },
-  { title: tk('Areas'), to: '/areas', icon: MapPinnedIcon },
-  { title: tk('Racks'), to: '/racks', icon: ServerIcon },
-  { title: tk('Base stations'), to: '/stations', icon: RadioTowerIcon },
-  { title: tk('Users'), to: '/users', icon: UsersIcon, adminOnly: true },
-]
 
 /** Collapsed sidebar: icon on top, small caption underneath. */
 const COMPACT_ITEM = [
@@ -63,6 +35,36 @@ export function AppSidebar() {
   const { user } = useAuth()
   const { pathname } = useLocation()
   const { setOpenMobile } = useSidebar()
+  const nav = useNavOrder()
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [drop, setDrop] = useState<{ to: string; after: boolean } | null>(null)
+
+  const visible = nav.items.filter((i) => !i.adminOnly || isAdmin(user))
+
+  const onDragOver = (e: DragEvent<HTMLLIElement>, to: string) => {
+    if (!dragging) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    const box = e.currentTarget.getBoundingClientRect()
+    const after = e.clientY > box.top + box.height / 2
+    if (drop?.to !== to || drop.after !== after) setDrop({ to, after })
+  }
+  const onDrop = (e: DragEvent<HTMLLIElement>) => {
+    e.preventDefault()
+    if (dragging && drop) nav.move(dragging, drop.to, drop.after)
+    setDragging(null)
+    setDrop(null)
+  }
+  /** Alt+Up / Alt+Down moves the focused item (keyboard alternative to dragging). */
+  const onKeyDown = (e: KeyboardEvent<HTMLAnchorElement>, to: string) => {
+    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+    e.preventDefault()
+    const i = visible.findIndex((v) => v.to === to)
+    const j = e.key === 'ArrowUp' ? i - 1 : i + 1
+    if (j < 0 || j >= visible.length) return
+    nav.move(to, visible[j]!.to, e.key === 'ArrowDown')
+    requestAnimationFrame(() => document.querySelector<HTMLAnchorElement>(`a[data-nav="${to}"]`)?.focus())
+  }
 
   return (
     <Sidebar collapsible="icon">
@@ -94,10 +96,35 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAV.filter((i) => !i.adminOnly || isAdmin(user)).map((item) => {
+              {visible.map((item) => {
                 const active = [item.to, ...(item.also ?? [])].some((p) => pathname.startsWith(p))
                 return (
-                  <SidebarMenuItem key={item.to}>
+                  <SidebarMenuItem
+                    key={item.to}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'move'
+                      e.dataTransfer.setData('text/plain', item.to) // Firefox needs data to start a drag
+                      setDragging(item.to)
+                    }}
+                    onDragOver={(e) => onDragOver(e, item.to)}
+                    onDrop={onDrop}
+                    onDragEnd={() => {
+                      setDragging(null)
+                      setDrop(null)
+                    }}
+                    className={cn('cursor-grab active:cursor-grabbing', dragging === item.to && 'opacity-40')}
+                  >
+                    {drop?.to === item.to && dragging !== item.to && (
+                      // Where the dragged item will land.
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded-full bg-primary',
+                          drop.after ? '-bottom-0.5' : '-top-0.5',
+                        )}
+                      />
+                    )}
                     {active && (
                       // Selection bar on the sidebar's left edge (the group has 0.5rem padding).
                       <span aria-hidden className="absolute inset-y-1.5 -left-2 w-1 rounded-r-full bg-primary" />
@@ -110,11 +137,22 @@ export function AppSidebar() {
                         COMPACT_ITEM,
                       )}
                     >
-                      <NavLink to={item.to} onClick={() => setOpenMobile(false)}>
+                      <NavLink
+                        to={item.to}
+                        draggable={false} // drag the whole item, not the link
+                        data-nav={item.to}
+                        onClick={() => setOpenMobile(false)}
+                        onKeyDown={(e) => onKeyDown(e, item.to)}
+                        title={t('Drag to reorder (or Alt+Up / Alt+Down)')}
+                      >
                         <item.icon />
                         <span>{t(item.title)}</span>
                       </NavLink>
                     </SidebarMenuButton>
+                    <GripVerticalIcon
+                      aria-hidden
+                      className="pointer-events-none absolute top-1/2 right-1 size-3.5 -translate-y-1/2 text-muted-foreground opacity-0 transition-opacity group-hover/menu-item:opacity-60 group-data-[collapsible=icon]:hidden"
+                    />
                   </SidebarMenuItem>
                 )
               })}

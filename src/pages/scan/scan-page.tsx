@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom'
 import { BackLink } from '@/components/common/back-link'
 import { PageHeader } from '@/components/common/page-header'
 import { ScanInput } from '@/components/common/scan-input'
+import { AUTO_TEMPLATE, TemplateSelect, templateIdOf } from '@/components/common/template-select'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -155,6 +156,7 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
   const [slot, setSlot] = useState('')
   const [autoAdvance, setAutoAdvance] = useState(true)
   const [keepProduct, setKeepProduct] = useState(false)
+  const [templateId, setTemplateId] = useState(AUTO_TEMPLATE)
 
   const productRef = useRef<HTMLInputElement>(null)
   const tagRef = useRef<HTMLInputElement>(null)
@@ -209,6 +211,7 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
         tag_id: tag,
         size: found ? undefined : defaults.size,
         color_mode: defaults.colorMode,
+        template_id: templateIdOf(templateId),
         station_id: defaults.stationId === AUTO ? null : defaults.stationId,
         rack_id: rack ? rack.id : null,
         level: rack ? lv : null,
@@ -314,6 +317,10 @@ function AssignFlow({ defaults, setDefaults }: { defaults: Defaults; setDefaults
               This label showed {existing.product.name}; it is being reassigned.
             </p>
           )}
+          <div className="grid gap-1.5">
+            <UiLabel htmlFor="scan-template">{t('Template')}</UiLabel>
+            <TemplateSelect id="scan-template" value={templateId} onChange={setTemplateId} />
+          </div>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={keepProduct} onCheckedChange={(v) => setKeepProduct(v === true)} />
             {t('Keep this product for the next label (several labels for one product)')}

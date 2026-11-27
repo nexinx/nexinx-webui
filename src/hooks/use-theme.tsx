@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 /**
- * Light / dark / system theme. The class on <html> is set before React loads by the
- * inline script in index.html (same storage key), so there is no flash on page load.
+ * Light / dark / modern (glass over a colour gradient) / system theme. The classes on <html>
+ * are set before React loads by public/theme-init.js (same storage key), so there is no flash.
  */
-export type Theme = 'light' | 'dark' | 'system'
+export type Theme = 'light' | 'dark' | 'modern' | 'system'
 
 const STORAGE_KEY = 'theme'
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -12,19 +12,21 @@ const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
 function readTheme(): Theme {
   try {
     const v = localStorage.getItem(STORAGE_KEY)
-    return v === 'light' || v === 'dark' ? v : 'system'
+    return v === 'light' || v === 'dark' || v === 'modern' ? v : 'system'
   } catch {
     return 'system'
   }
 }
 
 function applyTheme(theme: Theme) {
-  const dark = theme === 'dark' || (theme === 'system' && darkQuery().matches)
+  const modern = theme === 'modern'
+  const dark = modern || theme === 'dark' || (theme === 'system' && darkQuery().matches)
   // Switch without every element animating its colours.
   const style = document.createElement('style')
   style.textContent = '*,*::before,*::after{transition:none!important}'
   document.head.appendChild(style)
   document.documentElement.classList.toggle('dark', dark)
+  document.documentElement.classList.toggle('modern', modern)
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
   void window.getComputedStyle(document.body).opacity // force the restyle before re-enabling transitions
   requestAnimationFrame(() => style.remove())
@@ -50,7 +52,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme])
 
   const setTheme = useCallback((value: string) => {
-    const next: Theme = value === 'light' || value === 'dark' ? value : 'system'
+    const next: Theme = value === 'light' || value === 'dark' || value === 'modern' ? value : 'system'
     try {
       localStorage.setItem(STORAGE_KEY, next)
     } catch {

@@ -553,6 +553,16 @@ export function useDuplicateTemplate() {
   })
 }
 
+/** Make a template the default for its size (or stop it being the default). */
+export function useSetDefaultTemplate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, isDefault }: { id: string; isDefault: boolean }) =>
+      (await api.request<Template>({ method: isDefault ? 'POST' : 'DELETE', url: `/templates/${id}/default` })).data,
+    onSuccess: () => Promise.all(['templates', 'labels', 'jobs'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+  })
+}
+
 export function useDisplaySizes() {
   return useQuery({
     queryKey: ['templates', 'sizes'],
