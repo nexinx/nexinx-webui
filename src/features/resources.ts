@@ -501,12 +501,20 @@ export function useUploadProductImages() {
 
 export async function downloadFile(path: string, filename: string) {
   const res = await api.get<Blob>(path, { responseType: 'blob' })
-  const url = URL.createObjectURL(res.data)
+  saveBlob(res.data, filename)
+}
+
+/** Save a blob as a file. The link must be in the page for Firefox/Safari. */
+export function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = filename
+  a.style.display = 'none'
+  document.body.appendChild(a)
   a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1_000)
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
 /** Fetch an authenticated image (e.g. a rendered label) as an object URL. */

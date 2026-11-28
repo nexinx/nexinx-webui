@@ -23,7 +23,7 @@ export function Field({
   labelAction?: ReactNode
 }) {
   return (
-    <div className={cn('grid gap-1.5', className)}>
+    <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5', className)}>
       <div className="flex items-center justify-between">
         <Label htmlFor={htmlFor}>{t(label)}</Label>
         {labelAction}

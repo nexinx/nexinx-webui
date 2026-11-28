@@ -57,7 +57,7 @@ export function AppSidebar() {
   }
   /** Alt+Up / Alt+Down moves the focused item (keyboard alternative to dragging). */
   const onKeyDown = (e: KeyboardEvent<HTMLAnchorElement>, to: string) => {
-    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+    if (!nav.canReorder || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
     e.preventDefault()
     const i = visible.findIndex((v) => v.to === to)
     const j = e.key === 'ArrowUp' ? i - 1 : i + 1
@@ -101,19 +101,25 @@ export function AppSidebar() {
                 return (
                   <SidebarMenuItem
                     key={item.to}
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.effectAllowed = 'move'
-                      e.dataTransfer.setData('text/plain', item.to) // Firefox needs data to start a drag
-                      setDragging(item.to)
-                    }}
-                    onDragOver={(e) => onDragOver(e, item.to)}
-                    onDrop={onDrop}
-                    onDragEnd={() => {
-                      setDragging(null)
-                      setDrop(null)
-                    }}
-                    className={cn('cursor-grab active:cursor-grabbing', dragging === item.to && 'opacity-40')}
+                    // Reordering only when switched on in Settings → Menu.
+                    {...(nav.canReorder && {
+                      draggable: true,
+                      onDragStart: (e: DragEvent<HTMLLIElement>) => {
+                        e.dataTransfer.effectAllowed = 'move'
+                        e.dataTransfer.setData('text/plain', item.to) // Firefox needs data to start a drag
+                        setDragging(item.to)
+                      },
+                      onDragOver: (e: DragEvent<HTMLLIElement>) => onDragOver(e, item.to),
+                      onDrop,
+                      onDragEnd: () => {
+                        setDragging(null)
+                        setDrop(null)
+                      },
+                    })}
+                    className={cn(
+                      nav.canReorder && 'cursor-grab active:cursor-grabbing',
+                      dragging === item.to && 'opacity-40',
+                    )}
                   >
                     {drop?.to === item.to && dragging !== item.to && (
                       // Where the dragged item will land.
@@ -143,16 +149,18 @@ export function AppSidebar() {
                         data-nav={item.to}
                         onClick={() => setOpenMobile(false)}
                         onKeyDown={(e) => onKeyDown(e, item.to)}
-                        title={t('Drag to reorder (or Alt+Up / Alt+Down)')}
+                        title={nav.canReorder ? t('Drag to reorder (or Alt+Up / Alt+Down)') : undefined}
                       >
                         <item.icon />
                         <span>{t(item.title)}</span>
                       </NavLink>
                     </SidebarMenuButton>
-                    <GripVerticalIcon
-                      aria-hidden
-                      className="pointer-events-none absolute top-1/2 right-1 size-3.5 -translate-y-1/2 text-muted-foreground opacity-0 transition-opacity group-hover/menu-item:opacity-60 group-data-[collapsible=icon]:hidden"
-                    />
+                    {nav.canReorder && (
+                      <GripVerticalIcon
+                        aria-hidden
+                        className="pointer-events-none absolute top-1/2 right-1 size-3.5 -translate-y-1/2 text-muted-foreground opacity-0 transition-opacity group-hover/menu-item:opacity-60 group-data-[collapsible=icon]:hidden"
+                      />
+                    )}
                   </SidebarMenuItem>
                 )
               })}

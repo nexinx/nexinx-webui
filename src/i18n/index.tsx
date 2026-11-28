@@ -8,12 +8,14 @@
  */
 import { createContext, Fragment, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
-export type Lang = 'en' | 'de' | 'tr'
+export type Lang = 'en' | 'de' | 'tr' | 'ru' | 'uz'
 
 export const LANGUAGES: { code: Lang; label: string; short: string }[] = [
   { code: 'en', label: 'English', short: 'EN' },
   { code: 'de', label: 'Deutsch', short: 'DE' },
   { code: 'tr', label: 'Türkçe', short: 'TR' },
+  { code: 'ru', label: 'Русский', short: 'RU' },
+  { code: 'uz', label: 'Oʻzbekcha', short: 'UZ' },
 ]
 
 export interface Dictionary {
@@ -29,12 +31,16 @@ const LOADERS: Record<Lang, () => Promise<Dictionary>> = {
   en: async () => EMPTY,
   de: async () => (await import('./de')).default,
   tr: async () => (await import('./tr')).default,
+  ru: async () => (await import('./ru')).default,
+  uz: async () => (await import('./uz')).default,
 }
 
 const LOCALES: Record<Lang, string | undefined> = {
   en: undefined, // browser default formatting for dates / numbers
   de: 'de-DE',
   tr: 'tr-TR',
+  ru: 'ru-RU',
+  uz: 'uz-Latn-UZ',
 }
 
 const STORAGE_KEY = 'nexinx.lang'

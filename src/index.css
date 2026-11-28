@@ -124,6 +124,20 @@
   body {
     @apply bg-background text-foreground;
     }
+  /* Hand cursor on everything clickable (Tailwind v4 resets buttons to the
+     default arrow). Zero specificity: a cursor-* utility still wins. */
+  :where(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [role="checkbox"], [role="switch"], summary, label[for], select, a[href]) {
+    cursor: pointer;
+    }
+  :where(button:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: not-allowed;
+    }
+  /* Forms in dialogs: one column that never grows past the dialog, so a long
+     value (e.g. a role description in a select) is clipped instead of pushing
+     every field out of the box. Zero specificity: grid-cols-* utilities win. */
+  :where([data-slot="dialog-content"] form.grid) {
+    grid-template-columns: minmax(0, 1fr);
+    }
   html {
     @apply font-sans;
     }
@@ -246,6 +260,19 @@ html.modern body {
 .modern [data-slot="sheet-content"],
 .modern [data-slot="alert-dialog-content"] {
   background-color: oklch(0.2 0.03 265 / 72%);
+}
+/* Phone menu: the sidebar opens as a sheet over the page (data-slot="sidebar", not "sheet-content"),
+   so it needs its own glass. A light tint with a strong blur: the colours glow through,
+   but the page text behind is blurred away and can't be read through the menu. */
+.modern [data-slot="sidebar"][data-mobile="true"] {
+  /* light frosted sheen on top of a thin dark tint */
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 14%), rgb(255 255 255 / 4%) 45%, rgb(255 255 255 / 8%)),
+    oklch(0.18 0.03 265 / 40%);
+  border-color: oklch(100% 0.00011 271.152 / 0);
+  box-shadow: 12px 0 40px rgb(0 0 0 / 35%), inset -1px 0 0 rgb(255 255 255 / 18%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
 }
 
 /* Modern toasts: glass like the other surfaces, the type shown by a coloured edge, icon and text tint.

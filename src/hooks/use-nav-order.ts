@@ -51,6 +51,16 @@ function setOrder(next: string[]) {
   listeners.forEach((l) => l())
 }
 
+// Reordering is switched on in Settings; off by default so the menu can't be moved by accident.
+const EDIT_PREF = 'nav-reorder'
+let editable: boolean = loadPref<boolean>(EDIT_PREF, false) === true
+
+function setEditable(next: boolean) {
+  editable = next
+  savePref(EDIT_PREF, next)
+  listeners.forEach((l) => l())
+}
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
   return () => listeners.delete(listener)
@@ -77,5 +87,7 @@ export function useNavOrder() {
     setOrder(next)
   }
   const customized = items.some((item, i) => item.to !== DEFAULT_ORDER[i])
-  return { items, move, reset: () => setOrder(DEFAULT_ORDER), customized }
+  /** Drag and drop / Alt+arrow reordering switched on (Settings → Menu). */
+  const canReorder = useSyncExternalStore(subscribe, () => editable)
+  return { items, move, reset: () => setOrder(DEFAULT_ORDER), customized, canReorder, setCanReorder: setEditable }
 }

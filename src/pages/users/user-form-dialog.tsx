@@ -134,7 +134,7 @@ export function UserFormDialog({
               name="role"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={(v) => field.onChange(v as UserRole)} disabled={isSelf}>
-                  <SelectTrigger id="user-role" className="w-full">
+                  <SelectTrigger id="user-role" className="w-full min-w-0">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

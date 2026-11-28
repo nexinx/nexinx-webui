@@ -11,7 +11,9 @@ import { PageHeader } from '@/components/common/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/hooks/use-auth'
 import { useNavOrder } from '@/hooks/use-nav-order'
 import { api, getErrorMessage } from '@/lib/api'
@@ -213,6 +215,21 @@ function MenuCard() {
           )}
         </CardDescription>
       </CardHeader>
+      <CardContent>
+        <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+          <div className="min-w-0">
+            <Label htmlFor="nav-reorder" className="text-sm font-medium">
+              {t('Rearrange menu')}
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              {nav.canReorder
+                ? t('On: drag items in the left menu to move them.')
+                : t('Off: the menu order is locked.')}
+            </p>
+          </div>
+          <Switch id="nav-reorder" checked={nav.canReorder} onCheckedChange={nav.setCanReorder} />
+        </div>
+      </CardContent>
       <CardFooter className="justify-end border-t">
         <Button
           variant="outline"

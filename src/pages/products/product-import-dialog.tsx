@@ -42,15 +42,6 @@ function ImportForm({ onClose }: { onClose: () => void }) {
   const [whenError, setWhenError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const downloadSample = () => {
-    const url = URL.createObjectURL(new Blob([SAMPLE_CSV], { type: 'text/csv' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'products-template.csv'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1_000)
-  }
-
   const submit = async () => {
     if (!file) return setError(t('Choose a CSV file'))
     setError(null)
@@ -109,9 +100,14 @@ function ImportForm({ onClose }: { onClose: () => void }) {
           setResult(null)
         }}
       />
-      <button type="button" onClick={downloadSample} className="text-left text-sm underline underline-offset-4">
+      {/* A real link: the browser saves it directly, no script needed. */}
+      <a
+        href={`data:text/csv;charset=utf-8,${encodeURIComponent(SAMPLE_CSV)}`}
+        download="products-template.csv"
+        className="w-fit text-sm underline underline-offset-4 hover:text-primary"
+      >
         {t('Download a template CSV')}
-      </button>
+      </a>
 
       <div className="grid gap-2">
         <p className="text-sm font-medium">{t('When should changed prices go live?')}</p>
