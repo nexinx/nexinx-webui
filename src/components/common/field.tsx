@@ -23,7 +23,9 @@ export function Field({
   labelAction?: ReactNode
 }) {
   return (
-    <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5', className)}>
+    // content-start: when a neighbour in the same row is taller (e.g. it has a hint), keep label and
+    // control at the top instead of spreading the extra height between them.
+    <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5', className)}>
       <div className="flex items-center justify-between">
         <Label htmlFor={htmlFor}>{t(label)}</Label>
         {labelAction}
