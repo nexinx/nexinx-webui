@@ -74,17 +74,28 @@ export function OnlineBadge({ online, enabled = true }: { online: boolean; enabl
         Disabled
       </Badge>
     )
+  // Online: solid dot with a "live" ripple. Offline: red, with a hollow dot, so it stands out in a list.
   return (
     <Badge
       variant="secondary"
       className={cn(
-        'gap-1.5 font-medium',
+        'gap-1.5 rounded-full px-2.5 font-medium ring-1 ring-inset',
         online
-          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-          : 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400',
+          ? 'bg-emerald-500/10 text-emerald-700 ring-emerald-600/20 dark:text-emerald-400 dark:ring-emerald-400/30'
+          : 'bg-red-500/10 text-red-700 ring-red-600/20 dark:text-red-400 dark:ring-red-400/30',
       )}
     >
-      <span className="size-1.5 rounded-full bg-current" aria-hidden />
+      <span className="grid size-2 place-items-center" aria-hidden>
+        {online && (
+          <span className="size-2 rounded-full bg-current opacity-60 [grid-area:1/1] animate-ping motion-reduce:hidden" />
+        )}
+        <span
+          className={cn(
+            'size-2 rounded-full [grid-area:1/1]',
+            online ? 'bg-current' : 'border-[1.5px] border-current',
+          )}
+        />
+      </span>
       {online ? t('Online') : t('Offline')}
     </Badge>
   )

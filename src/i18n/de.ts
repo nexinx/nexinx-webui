@@ -193,7 +193,7 @@ const messages: Record<string, string> = {
   'MQTT not connected: {reason}': 'MQTT nicht verbunden: {reason}',
   'ESL worker is not running; labels are not being updated':
     'Der ESL-Dienst läuft nicht; Etiketten werden nicht aktualisiert',
-  'ESL worker is not running': 'Der ESL-Dienst läuft nicht',
+  'System is not running': 'System läuft nicht',
   'Updates: {n} failed in the last 24 h': 'Aktualisierungen: {n} in den letzten 24 h fehlgeschlagen',
   'Updates: {n} in progress': 'Aktualisierungen: {n} in Bearbeitung',
 
@@ -699,8 +699,8 @@ const messages: Record<string, string> = {
   'Point your eStations at the MQTT broker. They appear here on their first heartbeat, or add one manually.':
     'Verbinden Sie Ihre eStations mit dem MQTT-Broker. Sie erscheinen hier beim ersten Heartbeat, oder fügen Sie eine manuell hinzu.',
   'Heartbeat details': 'Heartbeat-Details',
-  'Connected to MQTT broker': 'Mit MQTT-Broker verbunden',
-  'Not connected to MQTT broker': 'Nicht mit MQTT-Broker verbunden',
+  'System healthy': 'System in Ordnung',
+  'System not healthy': 'System nicht in Ordnung',
   'Labels assigned to it ({label_count}) switch to automatic station selection. If the station is still online it will be registered again on its next heartbeat.':
     'Zugewiesene Etiketten ({label_count}) wechseln zur automatischen Stationswahl. Ist die Station noch online, wird sie beim nächsten Heartbeat erneut registriert.',
   'Last message ({when}):': 'Letzte Nachricht ({when}):',

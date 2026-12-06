@@ -191,7 +191,7 @@ const messages: Record<string, string> = {
   'MQTT connected ({broker})': 'MQTT bağlı ({broker})',
   'MQTT not connected: {reason}': 'MQTT bağlı değil: {reason}',
   'ESL worker is not running; labels are not being updated': 'ESL servisi çalışmıyor; etiketler güncellenmiyor',
-  'ESL worker is not running': 'ESL servisi çalışmıyor',
+  'System is not running': 'Sistem çalışmıyor',
   'Updates: {n} failed in the last 24 h': 'Güncellemeler: son 24 saatte {n} başarısız',
   'Updates: {n} in progress': 'Güncellemeler: {n} devam ediyor',
 
@@ -697,8 +697,8 @@ const messages: Record<string, string> = {
   'Point your eStations at the MQTT broker. They appear here on their first heartbeat, or add one manually.':
     'eStation cihazlarınızı MQTT sunucusuna yönlendirin. İlk sinyallerinde burada görünürler veya elle ekleyebilirsiniz.',
   'Heartbeat details': 'Sinyal ayrıntıları',
-  'Connected to MQTT broker': 'MQTT sunucusuna bağlı',
-  'Not connected to MQTT broker': 'MQTT sunucusuna bağlı değil',
+  'System healthy': 'Sistem sağlıklı',
+  'System not healthy': 'Sistem sağlıklı değil',
   'Labels assigned to it ({label_count}) switch to automatic station selection. If the station is still online it will be registered again on its next heartbeat.':
     'Ona atanmış etiketler ({label_count}) otomatik istasyon seçimine geçer. İstasyon hâlâ çevrimiçiyse bir sonraki sinyalinde yeniden kaydedilir.',
   'Last message ({when}):': 'Son mesaj ({when}):',

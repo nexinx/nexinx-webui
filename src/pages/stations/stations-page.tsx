@@ -14,7 +14,7 @@ import { SearchInput } from '@/components/common/search-input'
 import { TableSkeleton } from '@/components/common/table-skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { stationsApi, useMqttStatus } from '@/features/resources'
 import { useAuth } from '@/hooks/use-auth'
@@ -77,11 +77,10 @@ export default function StationsPage() {
         }
       />
 
-      <MqttStatusCard />
-
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <SearchInput value={search} onChange={setSearch} placeholder={t('Search name or station ID…')} />
         <RefreshButton queryKey="stations" />
+        <MqttStatusBar />
       </div>
 
       <Card className="overflow-hidden py-0">
@@ -237,50 +236,53 @@ export default function StationsPage() {
   )
 }
 
-function MqttStatusCard() {
+/** Compact status bar at the right end of the search row: health, last error (hover) and counters. */
+function MqttStatusBar() {
   const { data } = useMqttStatus()
   if (!data) return null
   const ok = data.worker_running && data.connected
   return (
-    <Card className={cn(!ok && 'border-amber-500/50')}>
-      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
+    <div
+      className={cn(
+        'flex min-h-9 w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-full border bg-card px-4 py-1.5 text-sm shadow-xs sm:ml-auto sm:w-auto',
+        !ok && 'border-amber-500/50',
+      )}
+      title={!ok && data.last_error ? data.last_error : undefined}
+    >
+      <div className="flex items-center gap-2">
+        {/* Healthy: a "live" ripple around the dot. */}
+        <span className="grid size-3 shrink-0 place-items-center" aria-hidden>
+          {ok && (
+            <span className="size-3 rounded-full bg-emerald-400 opacity-75 [grid-area:1/1] animate-ping motion-reduce:hidden" />
+          )}
           <span
             className={cn(
-              'mt-1.5 size-2.5 shrink-0 rounded-full',
-              ok ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse',
+              'size-2 rounded-full [grid-area:1/1]',
+              ok ? 'bg-emerald-500' : 'bg-amber-900 animate-pulse',
             )}
-            aria-hidden
           />
-          <div className="text-sm">
-            <p className="font-medium">
-              {ok
-                ? t('Connected to MQTT broker')
-                : data.worker_running
-                  ? t('Not connected to MQTT broker')
-                  : t('ESL worker is not running')}
-            </p>
-            <p className="text-muted-foreground">
-              <span className="font-mono">{data.broker}</span> · topics{' '}
-              <span className="font-mono">{data.topic_prefix}/&lt;station&gt;/…</span>
-            </p>
-            {!ok && data.last_error && <p className="text-amber-700 dark:text-amber-400">{data.last_error}</p>}
-          </div>
+        </span>
+        <span className={cn('font-medium', !ok && 'text-amber-700 dark:text-amber-400')}>
+          {ok
+            ? t('System healthy')
+            : data.worker_running
+              ? t('System not healthy')
+              : t('System is not running')}
+        </span>
+      </div>
+      {data.worker_running && (
+        <div className="flex gap-3 text-xs text-muted-foreground">
+          <span>
+            <strong className="text-foreground tabular-nums">{data.stats.published ?? 0}</strong> sent
+          </span>
+          <span>
+            <strong className="text-foreground tabular-nums">{data.stats.results ?? 0}</strong> results
+          </span>
+          <span>
+            <strong className="text-foreground tabular-nums">{data.stats.heartbeats ?? 0}</strong> heartbeats
+          </span>
         </div>
-        {data.worker_running && (
-          <div className="flex gap-4 text-xs text-muted-foreground">
-            <span>
-              <strong className="text-foreground tabular-nums">{data.stats.published ?? 0}</strong> sent
-            </span>
-            <span>
-              <strong className="text-foreground tabular-nums">{data.stats.results ?? 0}</strong> results
-            </span>
-            <span>
-              <strong className="text-foreground tabular-nums">{data.stats.heartbeats ?? 0}</strong> heartbeats
-            </span>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      )}
+    </div>
   )
 }
